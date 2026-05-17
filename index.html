@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Productividad - Seguimiento de Tareas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+  </style>
+</head>
+<body class="flex h-screen overflow-hidden">
+  
+  <!-- Sidebar -->
+  <aside class="w-64 bg-white border-r border-slate-200 flex flex-col transition-smooth">
+    <div class="p-6 border-b border-slate-100">
+      <h1 class="text-xl font-bold tracking-tight text-text-dark flex items-center gap-2">
+        <svg class="w-6 h-6 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path></svg>
+        ProTrack
+      </h1>
+    </div>
+    
+    <nav class="flex-1 p-4 space-y-2">
+      <button data-target="calendar" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left text-sm font-medium transition-smooth hover:bg-slate-50 text-accent bg-blue-50">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+        Calendario
+      </button>
+      <button data-target="planner" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left text-sm font-medium transition-smooth hover:bg-slate-50 text-slate-600">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+        Planificador
+      </button>
+      <button data-target="goals" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left text-sm font-medium transition-smooth hover:bg-slate-50 text-slate-600">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+        Objetivos
+      </button>
+      <button data-target="dashboard" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left text-sm font-medium transition-smooth hover:bg-slate-50 text-slate-600">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+        Dashboard
+      </button>
+    </nav>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="flex-1 overflow-y-auto no-scrollbar relative">
+    
+    <!-- Section: Calendario -->
+    <section id="section-calendar" class="section-view block p-8">
+      <div class="max-w-5xl mx-auto">
+        <header class="mb-8 flex justify-between items-center">
+          <div>
+            <h2 class="text-3xl font-bold tracking-tight">Calendario Mensual</h2>
+            <p class="text-slate-500 mt-1">Registra y visualiza el historial de tus tareas diarias.</p>
+          </div>
+          <div class="flex gap-2">
+            <button id="cal-prev" class="p-2 glass-panel hover:bg-slate-50 transition-smooth">&larr;</button>
+            <div id="cal-month-year" class="px-4 py-2 glass-panel font-semibold min-w-[150px] text-center">Mes Año</div>
+            <button id="cal-next" class="p-2 glass-panel hover:bg-slate-50 transition-smooth">&rarr;</button>
+          </div>
+        </header>
+
+        <div class="glass-panel p-6">
+          <div class="grid grid-cols-7 gap-px bg-slate-200 mb-px text-sm font-semibold text-slate-500 text-center">
+            <div class="bg-white py-2">Dom</div>
+            <div class="bg-white py-2">Lun</div>
+            <div class="bg-white py-2">Mar</div>
+            <div class="bg-white py-2">Mié</div>
+            <div class="bg-white py-2">Jue</div>
+            <div class="bg-white py-2">Vie</div>
+            <div class="bg-white py-2">Sáb</div>
+          </div>
+          <div id="calendar-grid" class="grid grid-cols-7 gap-px bg-slate-200">
+            <!-- Calendar days will be injected here -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section: Planificador -->
+    <section id="section-planner" class="section-view hidden p-8">
+      <div class="max-w-5xl mx-auto">
+        <header class="mb-8">
+          <h2 class="text-3xl font-bold tracking-tight">Planificador Semanal</h2>
+          <p class="text-slate-500 mt-1">Bloquea horas para tus objetivos (6:00 AM - 10:00 PM).</p>
+        </header>
+
+        <div class="glass-panel p-6 mb-6 flex justify-between items-center">
+          <h3 class="text-lg font-medium">Horas Semanales Planificadas:</h3>
+          <div class="text-3xl font-bold text-accent"><span id="total-hours">0</span> h</div>
+        </div>
+
+        <div class="glass-panel overflow-hidden">
+          <div class="grid grid-cols-8 gap-px bg-slate-200 border-b border-slate-200">
+            <div class="bg-slate-50 p-3 text-center text-sm font-semibold text-slate-500">Hora</div>
+            <div class="bg-white p-3 text-center text-sm font-semibold text-slate-700">Lunes</div>
+            <div class="bg-white p-3 text-center text-sm font-semibold text-slate-700">Martes</div>
+            <div class="bg-white p-3 text-center text-sm font-semibold text-slate-700">Miércoles</div>
+            <div class="bg-white p-3 text-center text-sm font-semibold text-slate-700">Jueves</div>
+            <div class="bg-white p-3 text-center text-sm font-semibold text-slate-700">Viernes</div>
+            <div class="bg-white p-3 text-center text-sm font-semibold text-slate-700">Sábado</div>
+            <div class="bg-white p-3 text-center text-sm font-semibold text-slate-700">Domingo</div>
+          </div>
+          <div id="planner-grid" class="flex flex-col gap-px bg-slate-200 h-[600px] overflow-y-auto no-scrollbar">
+            <!-- Planner rows will be injected here -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section: Objetivos -->
+    <section id="section-goals" class="section-view hidden p-8">
+      <div class="max-w-5xl mx-auto">
+        <header class="mb-8 flex justify-between items-center">
+          <div>
+            <h2 class="text-3xl font-bold tracking-tight">Objetivos en Curso</h2>
+            <p class="text-slate-500 mt-1">Define y haz seguimiento a tus metas a largo plazo.</p>
+          </div>
+          <button id="btn-new-goal" class="bg-accent hover:bg-accent-hover text-white px-5 py-2.5 rounded-lg font-medium transition-smooth shadow-sm">
+            + Nuevo Objetivo
+          </button>
+        </header>
+
+        <div id="goals-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <!-- Goal cards will be injected here -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Section: Dashboard -->
+    <section id="section-dashboard" class="section-view hidden p-8">
+      <div class="max-w-5xl mx-auto">
+        <header class="mb-8">
+          <h2 class="text-3xl font-bold tracking-tight">Dashboard de Productividad</h2>
+          <p class="text-slate-500 mt-1">Analiza tu rendimiento y consistencia.</p>
+        </header>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+          <!-- Stats Cards -->
+          <div class="glass-panel p-6 flex flex-col justify-center items-center text-center">
+            <h3 class="text-slate-500 font-medium text-sm mb-2">Total de Tareas</h3>
+            <div id="stat-total-tasks" class="text-5xl font-bold text-text-dark">0</div>
+          </div>
+          <div class="glass-panel p-6 flex flex-col justify-center items-center text-center relative overflow-hidden">
+            <div class="absolute bottom-0 left-0 h-1 bg-accent transition-smooth" id="stat-progress-bar" style="width: 0%"></div>
+            <h3 class="text-slate-500 font-medium text-sm mb-2">Porcentaje Cumplido</h3>
+            <div class="text-5xl font-bold text-accent"><span id="stat-percentage">0</span>%</div>
+          </div>
+          <div class="glass-panel p-6 flex flex-col justify-center items-center text-center">
+            <h3 class="text-slate-500 font-medium text-sm mb-2">Racha de Productividad (>= 80%)</h3>
+            <div class="text-5xl font-bold text-orange-500 flex items-center gap-2">
+              <span id="stat-streak">0</span> <span class="text-xl">🔥</span>
+            </div>
+            <p class="text-xs text-slate-400 mt-2">Días consecutivos</p>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Modal/Panel for Daily Tasks -->
+  <div id="daily-tasks-modal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm hidden items-center justify-center z-50 transition-opacity opacity-0">
+    <div class="bg-white rounded-xl shadow-xl w-full max-w-md mx-4 overflow-hidden transform scale-95 transition-smooth" id="daily-tasks-content">
+      <div class="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+        <h3 class="text-lg font-bold text-text-dark" id="modal-date-title">Fecha</h3>
+        <button id="close-modal" class="text-slate-400 hover:text-slate-700">&times;</button>
+      </div>
+      <div class="p-6">
+        <form id="form-add-task" class="flex gap-2 mb-6">
+          <input type="text" id="input-task-desc" required placeholder="Nueva tarea..." class="flex-1 px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-smooth text-sm">
+          
+          <select id="select-task-goal" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-accent text-sm max-w-[120px]">
+            <option value="">(Sin obj.)</option>
+            <!-- Goals injected here -->
+          </select>
+          
+          <button type="submit" class="bg-accent hover:bg-accent-hover text-white px-4 py-2 rounded-lg text-sm font-medium transition-smooth">
+            Añadir
+          </button>
+        </form>
+
+        <div id="daily-tasks-list" class="space-y-3 max-h-80 overflow-y-auto pr-2 no-scrollbar">
+          <!-- Tasks injected here -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
