@@ -3,6 +3,7 @@ import { getGoalsForSelect } from './goals.js';
 
 let currentDate = new Date();
 let selectedDateStr = null;
+let selectedRepeatDays = new Set();
 
 export function initCalendar() {
   renderCalendar();
@@ -87,6 +88,7 @@ function renderCalendar() {
 }
 
 function openTasksModal(dateStr) {
+  resetRepeatDays();
   selectedDateStr = dateStr;
   const modal = document.getElementById('daily-tasks-modal');
   const title = document.getElementById('modal-date-title');
@@ -112,6 +114,7 @@ function openTasksModal(dateStr) {
 }
 
 function closeTasksModal() {
+  resetRepeatDays();
   const modal = document.getElementById('daily-tasks-modal');
   const content = document.getElementById('daily-tasks-content');
   
@@ -124,6 +127,56 @@ function closeTasksModal() {
     selectedDateStr = null;
     renderCalendar(); // Refresh calendar to show new indicators
   }, 300);
+}
+
+function resetRepeatDays() {
+  selectedRepeatDays.clear();
+  document.querySelectorAll('.day-selector-btn').forEach(btn => {
+    btn.classList.remove('bg-accent', 'text-white', 'border-accent', 'shadow-sm', 'shadow-accent/20');
+    btn.classList.add('bg-slate-50', 'border-slate-200');
+  });
+  const checkbox = document.getElementById('checkbox-task-repeat');
+  if (checkbox) checkbox.checked = false;
+  
+  const container = document.getElementById('repeat-days-container');
+  if (container) {
+    container.classList.remove('flex');
+    container.classList.add('hidden');
+  }
+}
+
+function handleRepeatCheckboxChange(e) {
+  const container = document.getElementById('repeat-days-container');
+  if (e.target.checked) {
+    container.classList.remove('hidden');
+    container.classList.add('flex');
+    // Pre-select the weekday of the selected date if no day is selected yet
+    if (selectedRepeatDays.size === 0 && selectedDateStr) {
+      const dateObj = new Date(selectedDateStr + 'T12:00:00');
+      const dayOfWeek = dateObj.getDay(); // 0 is Sunday, 1 is Monday, etc.
+      
+      const dayBtn = document.querySelector(`.day-selector-btn[data-day="${dayOfWeek}"]`);
+      if (dayBtn) {
+        toggleDaySelection(dayBtn, dayOfWeek);
+      }
+    }
+  } else {
+    container.classList.remove('flex');
+    container.classList.add('hidden');
+    resetRepeatDays();
+  }
+}
+
+function toggleDaySelection(btn, dayValue) {
+  if (selectedRepeatDays.has(dayValue)) {
+    selectedRepeatDays.delete(dayValue);
+    btn.classList.remove('bg-accent', 'text-white', 'border-accent', 'shadow-sm', 'shadow-accent/20');
+    btn.classList.add('bg-slate-50', 'border-slate-200');
+  } else {
+    selectedRepeatDays.add(dayValue);
+    btn.classList.add('bg-accent', 'text-white', 'border-accent', 'shadow-sm', 'shadow-accent/20');
+    btn.classList.remove('bg-slate-50', 'border-slate-200');
+  }
 }
 
 function renderTasksList() {
@@ -208,28 +261,62 @@ function addTask(e) {
 
   const input = document.getElementById('input-task-desc');
   const selectGoal = document.getElementById('select-task-goal');
+  const repeatCheckbox = document.getElementById('checkbox-task-repeat');
+  const isRepeat = repeatCheckbox ? repeatCheckbox.checked : false;
+
   const text = input.value.trim();
   const goalId = selectGoal.value;
   
   if (!text) return;
 
   const allTasks = Storage.getTasks();
-  if (!allTasks[selectedDateStr]) allTasks[selectedDateStr] = [];
 
-  const newTask = {
-    id: Date.now().toString(),
-    text,
-    completed: false,
-    goalId: goalId || null
-  };
+  if (isRepeat && selectedRepeatDays.size > 0) {
+    // Generate tasks for all selected weekdays until the end of the current year
+    const startYear = new Date(selectedDateStr + 'T12:00:00').getFullYear();
+    const endYearDate = new Date(startYear, 11, 31); // December 31st of the selected date's year
+    
+    let currentDateIter = new Date(selectedDateStr + 'T12:00:00');
+    const groupId = 'group-' + Date.now().toString(); // unique id for the series if ever needed
 
-  // If adding to a past date, it automatically becomes failed if not completed? 
-  // Normally you add for today or future. If they add to past, let it be false, next load will fail it.
-  
-  allTasks[selectedDateStr] = [...allTasks[selectedDateStr], newTask];
+    let tasksAddedCount = 0;
+    while (currentDateIter <= endYearDate) {
+      const dayOfWeek = currentDateIter.getDay(); // 0-6
+      if (selectedRepeatDays.has(dayOfWeek)) {
+        const dateStr = getLocalISOString(currentDateIter);
+        if (!allTasks[dateStr]) allTasks[dateStr] = [];
+        
+        const newTask = {
+          id: Date.now().toString() + '-' + tasksAddedCount,
+          text,
+          completed: false,
+          goalId: goalId || null,
+          recurringGroupId: groupId
+        };
+        allTasks[dateStr] = [...allTasks[dateStr], newTask];
+        tasksAddedCount++;
+      }
+      // Increment by 1 day
+      currentDateIter.setDate(currentDateIter.getDate() + 1);
+    }
+  } else {
+    // Standard single day task
+    if (!allTasks[selectedDateStr]) allTasks[selectedDateStr] = [];
+
+    const newTask = {
+      id: Date.now().toString(),
+      text,
+      completed: false,
+      goalId: goalId || null
+    };
+
+    allTasks[selectedDateStr] = [...allTasks[selectedDateStr], newTask];
+  }
+
   Storage.saveTasks(allTasks);
 
   input.value = '';
+  resetRepeatDays(); // Reset recurrence state & inputs
   renderTasksList();
 }
 
@@ -275,6 +362,20 @@ function setupEventListeners() {
 
   document.getElementById('close-modal').addEventListener('click', closeTasksModal);
   document.getElementById('form-add-task').addEventListener('submit', addTask);
+  
+  // Handle repeat checkbox toggle
+  const repeatCheckbox = document.getElementById('checkbox-task-repeat');
+  if (repeatCheckbox) {
+    repeatCheckbox.addEventListener('change', handleRepeatCheckboxChange);
+  }
+
+  // Handle weekday button selection
+  document.querySelectorAll('.day-selector-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const dayValue = parseInt(btn.dataset.day, 10);
+      toggleDaySelection(btn, dayValue);
+    });
+  });
   
   // Close modal on outside click
   document.getElementById('daily-tasks-modal').addEventListener('click', (e) => {
