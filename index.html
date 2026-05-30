@@ -177,9 +177,14 @@
               <!-- Goals injected here -->
             </select>
             
-            <button type="submit" class="bg-accent hover:bg-accent-hover text-white px-4 py-2 rounded-lg text-sm font-medium transition-smooth shadow-sm flex-shrink-0">
-              Añadir
-            </button>
+            <div class="flex gap-1.5 flex-shrink-0">
+              <button id="btn-cancel-edit" type="button" class="hidden bg-slate-200 hover:bg-slate-300 text-slate-700 px-3 py-2 rounded-lg text-sm font-medium transition-smooth">
+                Cancelar
+              </button>
+              <button id="btn-submit-task" type="submit" class="bg-accent hover:bg-accent-hover text-white px-4 py-2 rounded-lg text-sm font-medium transition-smooth shadow-sm">
+                Añadir
+              </button>
+            </div>
           </div>
 
           <div class="flex flex-col gap-2 pt-2 border-t border-slate-200/60">
@@ -198,6 +203,21 @@
                 <button type="button" data-day="5" class="day-selector-btn w-8 h-8 rounded-full border border-slate-200 text-xs font-semibold hover:border-accent hover:text-accent transition-smooth flex items-center justify-center select-none bg-slate-50">V</button>
                 <button type="button" data-day="6" class="day-selector-btn w-8 h-8 rounded-full border border-slate-200 text-xs font-semibold hover:border-accent hover:text-accent transition-smooth flex items-center justify-center select-none bg-slate-50">S</button>
                 <button type="button" data-day="0" class="day-selector-btn w-8 h-8 rounded-full border border-slate-200 text-xs font-semibold hover:border-accent hover:text-accent transition-smooth flex items-center justify-center select-none bg-slate-50">D</button>
+              </div>
+            </div>
+
+            <!-- Scope of edit for recurring tasks -->
+            <div id="edit-recurring-scope-container" class="hidden flex-col gap-1.5 mt-1 bg-blue-50/50 p-3 rounded-lg border border-blue-100/60 transition-all duration-300">
+              <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Aplicar cambios a:</span>
+              <div class="flex gap-4">
+                <label class="flex items-center gap-1.5 cursor-pointer text-xs text-slate-700 select-none">
+                  <input type="radio" name="edit-recurring-scope" value="single" checked class="w-4 h-4 text-accent focus:ring-accent border-slate-300 cursor-pointer">
+                  <span>Solo esta tarea</span>
+                </label>
+                <label class="flex items-center gap-1.5 cursor-pointer text-xs text-slate-700 select-none">
+                  <input type="radio" name="edit-recurring-scope" value="all" class="w-4 h-4 text-accent focus:ring-accent border-slate-300 cursor-pointer">
+                  <span>Toda la serie</span>
+                </label>
               </div>
             </div>
           </div>

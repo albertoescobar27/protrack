@@ -4,6 +4,8 @@ import { getGoalsForSelect } from './goals.js';
 let currentDate = new Date();
 let selectedDateStr = null;
 let selectedRepeatDays = new Set();
+let editingTaskId = null;
+let editingTaskDate = null;
 
 export function initCalendar() {
   renderCalendar();
@@ -243,16 +245,137 @@ function renderTasksList() {
 
     item.appendChild(checkbox);
     item.appendChild(content);
+
+    // Action buttons container
+    const actionsContainer = document.createElement('div');
+    actionsContainer.className = 'flex items-center gap-1.5 self-center flex-shrink-0';
+
+    // Edit button
+    const editBtn = document.createElement('button');
+    editBtn.innerHTML = `
+      <svg class="w-4 h-4 text-slate-400 hover:text-accent transition-smooth" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path>
+      </svg>
+    `;
+    editBtn.className = 'p-1 hover:bg-slate-100 rounded-md transition-smooth flex items-center justify-center';
+    editBtn.title = 'Editar tarea';
+    editBtn.onclick = () => startEditTask(task, selectedDateStr);
     
     // Delete button
     const delBtn = document.createElement('button');
     delBtn.innerHTML = '&times;';
-    delBtn.className = 'text-slate-400 hover:text-danger text-lg px-1';
+    delBtn.className = 'text-slate-400 hover:text-danger text-xl px-1 hover:bg-slate-100 rounded-md transition-smooth flex items-center justify-center h-6 w-6 pb-1';
     delBtn.onclick = () => deleteTask(task.id);
-    item.appendChild(delBtn);
+
+    actionsContainer.appendChild(editBtn);
+    actionsContainer.appendChild(delBtn);
+    
+    item.appendChild(actionsContainer);
 
     list.appendChild(item);
   });
+}
+
+function startEditTask(task, dateStr) {
+  editingTaskId = task.id;
+  editingTaskDate = dateStr;
+
+  const input = document.getElementById('input-task-desc');
+  const selectGoal = document.getElementById('select-task-goal');
+  const submitBtn = document.getElementById('btn-submit-task');
+  const cancelBtn = document.getElementById('btn-cancel-edit');
+  const scopeContainer = document.getElementById('edit-recurring-scope-container');
+
+  input.value = task.text;
+  selectGoal.value = task.goalId || "";
+  if (submitBtn) submitBtn.textContent = "Guardar";
+  if (cancelBtn) cancelBtn.classList.remove('hidden');
+
+  if (task.recurringGroupId) {
+    // Show repetition options
+    const repeatCheckbox = document.getElementById('checkbox-task-repeat');
+    if (repeatCheckbox) repeatCheckbox.checked = true;
+
+    const repeatContainer = document.getElementById('repeat-days-container');
+    if (repeatContainer) {
+      repeatContainer.classList.remove('hidden');
+      repeatContainer.classList.add('flex');
+    }
+
+    // Identify and light up current recurrence weekdays
+    selectedRepeatDays.clear();
+    const allTasks = Storage.getTasks();
+    for (const date in allTasks) {
+      allTasks[date].forEach(t => {
+        if (t.recurringGroupId === task.recurringGroupId) {
+          const weekday = new Date(date + 'T12:00:00').getDay();
+          selectedRepeatDays.add(weekday);
+        }
+      });
+    }
+
+    document.querySelectorAll('.day-selector-btn').forEach(btn => {
+      const dayValue = parseInt(btn.dataset.day, 10);
+      if (selectedRepeatDays.has(dayValue)) {
+        btn.classList.add('bg-accent', 'text-white', 'border-accent', 'shadow-sm', 'shadow-accent/20');
+        btn.classList.remove('bg-slate-50', 'border-slate-200');
+      } else {
+        btn.classList.remove('bg-accent', 'text-white', 'border-accent', 'shadow-sm', 'shadow-accent/20');
+        btn.classList.add('bg-slate-50', 'border-slate-200');
+      }
+    });
+
+    // Show recurring scope container
+    if (scopeContainer) {
+      scopeContainer.classList.remove('hidden');
+      scopeContainer.classList.add('flex');
+    }
+    // Set default selection to "single"
+    const radioSingle = document.querySelector('input[name="edit-recurring-scope"][value="single"]');
+    if (radioSingle) radioSingle.checked = true;
+  } else {
+    // Hide repetition and scope containers
+    const repeatCheckbox = document.getElementById('checkbox-task-repeat');
+    if (repeatCheckbox) repeatCheckbox.checked = false;
+
+    const repeatContainer = document.getElementById('repeat-days-container');
+    if (repeatContainer) {
+      repeatContainer.classList.remove('flex');
+      repeatContainer.classList.add('hidden');
+    }
+
+    if (scopeContainer) {
+      scopeContainer.classList.remove('flex');
+      scopeContainer.classList.add('hidden');
+    }
+    selectedRepeatDays.clear();
+    document.querySelectorAll('.day-selector-btn').forEach(btn => {
+      btn.classList.remove('bg-accent', 'text-white', 'border-accent', 'shadow-sm', 'shadow-accent/20');
+      btn.classList.add('bg-slate-50', 'border-slate-200');
+    });
+  }
+}
+
+function cancelEditTask() {
+  editingTaskId = null;
+  editingTaskDate = null;
+
+  const input = document.getElementById('input-task-desc');
+  const selectGoal = document.getElementById('select-task-goal');
+  const submitBtn = document.getElementById('btn-submit-task');
+  const cancelBtn = document.getElementById('btn-cancel-edit');
+  const scopeContainer = document.getElementById('edit-recurring-scope-container');
+
+  if (input) input.value = "";
+  if (selectGoal) selectGoal.value = "";
+  if (submitBtn) submitBtn.textContent = "Añadir";
+  if (cancelBtn) cancelBtn.classList.add('hidden');
+  if (scopeContainer) {
+    scopeContainer.classList.remove('flex');
+    scopeContainer.classList.add('hidden');
+  }
+
+  resetRepeatDays();
 }
 
 function addTask(e) {
@@ -270,6 +393,148 @@ function addTask(e) {
   if (!text) return;
 
   const allTasks = Storage.getTasks();
+
+  if (editingTaskId !== null) {
+    // Mode: EDIT TASK
+    const dayTasks = allTasks[editingTaskDate] || [];
+    const editingTaskIndex = dayTasks.findIndex(t => t.id === editingTaskId);
+    
+    if (editingTaskIndex === -1) {
+      cancelEditTask();
+      return;
+    }
+
+    const originalTask = dayTasks[editingTaskIndex];
+    const originalGroupId = originalTask.recurringGroupId;
+
+    const scopeRadio = document.querySelector('input[name="edit-recurring-scope"]:checked');
+    const scope = scopeRadio ? scopeRadio.value : 'single';
+
+    if (scope === 'all' && originalGroupId) {
+      // Modify ALL occurrences of this recurring series
+      
+      // If repeat was unchecked, remove recurrence and delete other future occurrences
+      if (!isRepeat) {
+        // Delete all OTHER occurrences of this group from editingTaskDate onwards
+        for (const date in allTasks) {
+          if (date >= editingTaskDate) {
+            allTasks[date] = allTasks[date].filter(t => {
+              if (t.recurringGroupId === originalGroupId) {
+                // Keep ONLY the one we are currently editing (which is on editingTaskDate)
+                return date === editingTaskDate && t.id === editingTaskId;
+              }
+              return true;
+            });
+            if (allTasks[date].length === 0) delete allTasks[date];
+          }
+        }
+        
+        // Convert the editing task to a single task
+        const taskInDay = (allTasks[editingTaskDate] || []).find(t => t.id === editingTaskId);
+        if (taskInDay) {
+          taskInDay.text = text;
+          taskInDay.goalId = goalId || null;
+          delete taskInDay.recurringGroupId;
+        }
+      } else {
+        // Repeat is still checked, maybe weekdays changed
+        // First, update text and goal on ALL occurrences (past and future)
+        for (const date in allTasks) {
+          allTasks[date].forEach(t => {
+            if (t.recurringGroupId === originalGroupId) {
+              t.text = text;
+              t.goalId = goalId || null;
+            }
+          });
+        }
+
+        // Delete all future occurrences (from editingTaskDate onwards)
+        for (const date in allTasks) {
+          if (date >= editingTaskDate) {
+            allTasks[date] = allTasks[date].filter(t => {
+              // Delete all tasks in the group on or after editingTaskDate, except we'll regenerate them
+              return t.recurringGroupId !== originalGroupId;
+            });
+            if (allTasks[date].length === 0) delete allTasks[date];
+          }
+        }
+
+        // Regenerate future occurrences on the new weekdays starting from editingTaskDate
+        const startYear = new Date(editingTaskDate + 'T12:00:00').getFullYear();
+        const endYearDate = new Date(startYear, 11, 31);
+        
+        let currentDateIter = new Date(editingTaskDate + 'T12:00:00');
+        let tasksAddedCount = 0;
+        
+        while (currentDateIter <= endYearDate) {
+          const dayOfWeek = currentDateIter.getDay();
+          if (selectedRepeatDays.has(dayOfWeek)) {
+            const dateStr = getLocalISOString(currentDateIter);
+            if (!allTasks[dateStr]) allTasks[dateStr] = [];
+            
+            // If it is today, preserve completion state of the edited task!
+            const isEditingDate = dateStr === editingTaskDate;
+            const completedState = isEditingDate ? originalTask.completed : false;
+
+            const newTask = {
+              id: isEditingDate ? editingTaskId : (Date.now().toString() + '-' + tasksAddedCount),
+              text,
+              completed: completedState,
+              goalId: goalId || null,
+              recurringGroupId: originalGroupId
+            };
+            
+            allTasks[dateStr] = [...allTasks[dateStr], newTask];
+            tasksAddedCount++;
+          }
+          currentDateIter.setDate(currentDateIter.getDate() + 1);
+        }
+      }
+    } else {
+      // Modify ONLY this single occurrence
+      originalTask.text = text;
+      originalTask.goalId = goalId || null;
+
+      // If they turned on repetition for a task that was single before:
+      if (isRepeat && !originalGroupId && selectedRepeatDays.size > 0) {
+        const newGroupId = 'group-' + Date.now().toString();
+        originalTask.recurringGroupId = newGroupId;
+
+        // Generate copies starting from editingTaskDate (excluding editingTaskDate since it is updated in place)
+        const startYear = new Date(editingTaskDate + 'T12:00:00').getFullYear();
+        const endYearDate = new Date(startYear, 11, 31);
+        
+        let currentDateIter = new Date(editingTaskDate + 'T12:00:00');
+        // Start tomorrow to avoid duplicate on editingTaskDate
+        currentDateIter.setDate(currentDateIter.getDate() + 1);
+        
+        let tasksAddedCount = 0;
+        while (currentDateIter <= endYearDate) {
+          const dayOfWeek = currentDateIter.getDay();
+          if (selectedRepeatDays.has(dayOfWeek)) {
+            const dateStr = getLocalISOString(currentDateIter);
+            if (!allTasks[dateStr]) allTasks[dateStr] = [];
+            
+            const newTask = {
+              id: Date.now().toString() + '-' + tasksAddedCount,
+              text,
+              completed: false,
+              goalId: goalId || null,
+              recurringGroupId: newGroupId
+            };
+            allTasks[dateStr] = [...allTasks[dateStr], newTask];
+            tasksAddedCount++;
+          }
+          currentDateIter.setDate(currentDateIter.getDate() + 1);
+        }
+      }
+    }
+
+    Storage.saveTasks(allTasks);
+    cancelEditTask(); // Exit edit mode
+    renderTasksList();
+    return;
+  }
 
   if (isRepeat && selectedRepeatDays.size > 0) {
     // Generate tasks for all selected weekdays until the end of the current year
@@ -362,6 +627,11 @@ function setupEventListeners() {
 
   document.getElementById('close-modal').addEventListener('click', closeTasksModal);
   document.getElementById('form-add-task').addEventListener('submit', addTask);
+
+  const cancelBtn = document.getElementById('btn-cancel-edit');
+  if (cancelBtn) {
+    cancelBtn.addEventListener('click', cancelEditTask);
+  }
   
   // Handle repeat checkbox toggle
   const repeatCheckbox = document.getElementById('checkbox-task-repeat');
