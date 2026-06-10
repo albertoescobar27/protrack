@@ -66,29 +66,26 @@ export default function DailyTasksModal({ selectedDateStr, onClose, tasks, setTa
       const originalTask = dayTasks[editingTaskIndex];
       const originalGroupId = originalTask.recurringGroupId;
 
-      if (recurringScope === 'all' && originalGroupId) {
-        if (!isRepeat) {
-          // Delete other occurrences
-          for (const date in allTasks) {
-            if (date >= editingTaskDate) {
-              allTasks[date] = allTasks[date].filter(t => {
-                if (t.recurringGroupId === originalGroupId) {
-                  return date === editingTaskDate && t.id === editingTaskId;
-                }
-                return true;
-              });
-              if (allTasks[date].length === 0) delete allTasks[date];
+      if (originalGroupId && !isRepeat) {
+        // Delete all other occurrences
+        for (const date in allTasks) {
+          allTasks[date] = allTasks[date].filter(t => {
+            if (t.recurringGroupId === originalGroupId) {
+              return date === editingTaskDate && t.id === editingTaskId;
             }
-          }
-          // Convert to single task
-          const taskInDay = allTasks[editingTaskDate].find(t => t.id === editingTaskId);
-          if (taskInDay) {
-            taskInDay.text = text;
-            taskInDay.goalId = goalId || null;
-            taskInDay.time = time ? parseInt(time) : null;
-            delete taskInDay.recurringGroupId;
-          }
-        } else {
+            return true;
+          });
+          if (allTasks[date].length === 0) delete allTasks[date];
+        }
+        // Convert to single task
+        const taskInDay = allTasks[editingTaskDate].find(t => t.id === editingTaskId);
+        if (taskInDay) {
+          taskInDay.text = text;
+          taskInDay.goalId = goalId || null;
+          taskInDay.time = time ? parseInt(time) : null;
+          delete taskInDay.recurringGroupId;
+        }
+      } else if (recurringScope === 'all' && originalGroupId) {
           // Update all
           for (const date in allTasks) {
             allTasks[date] = allTasks[date].map(t => {
@@ -133,7 +130,6 @@ export default function DailyTasksModal({ selectedDateStr, onClose, tasks, setTa
             }
             currentDateIter.setDate(currentDateIter.getDate() + 1);
           }
-        }
       } else {
         // Modify ONLY this single occurrence
         originalTask.text = text;
@@ -300,23 +296,26 @@ export default function DailyTasksModal({ selectedDateStr, onClose, tasks, setTa
               <option key={idx} value={t} />
             ))}
           </datalist>
-          <form onSubmit={handleSubmit} className="flex flex-col gap-3 mb-6 bg-slate-50 p-4 rounded-xl border border-slate-100">
-            <div className="flex gap-2">
+          <form onSubmit={handleSubmit} className="flex flex-col gap-4 mb-6 bg-slate-50/80 p-5 rounded-xl border border-slate-200 shadow-sm">
+            <div className="w-full">
               <input 
                 type="text" 
                 required 
                 list="task-templates"
-                placeholder="Nueva tarea..." 
+                placeholder="Escribe tu tarea aquí..." 
                 value={text}
                 onChange={e => setText(e.target.value)}
-                className="flex-1 px-4 py-2 bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-smooth text-sm"
+                className="w-full px-4 py-3 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 transition-smooth text-base shadow-sm"
               />
+            </div>
+            
+            <div className="flex gap-3">
               <select
                 value={time}
                 onChange={e => setTime(e.target.value)}
-                className="px-3 py-2 bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-accent text-sm max-w-[100px]"
+                className="flex-1 px-3 py-2.5 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 text-sm shadow-sm"
               >
-                <option value="">(Hora)</option>
+                <option value="">🕒 Sin hora</option>
                 {Array.from({length: 17}, (_, i) => i + 6).map(h => {
                   const ampm = h >= 12 ? 'PM' : 'AM';
                   const displayHour = h > 12 ? h - 12 : h;
@@ -326,40 +325,30 @@ export default function DailyTasksModal({ selectedDateStr, onClose, tasks, setTa
               <select 
                 value={goalId}
                 onChange={e => setGoalId(e.target.value)}
-                className="px-3 py-2 bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-accent text-sm max-w-[120px]"
+                className="flex-1 px-3 py-2.5 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 text-sm shadow-sm"
               >
-                <option value="">(Sin obj.)</option>
+                <option value="">🎯 Sin objetivo</option>
                 {goals.map(g => (
                   <option key={g.id} value={g.id}>{g.title}</option>
                 ))}
               </select>
-              <div className="flex gap-1.5 flex-shrink-0">
-                {editingTask && (
-                  <button type="button" onClick={cancelEdit} className="bg-slate-200 hover:bg-slate-300 text-slate-700 px-3 py-2 rounded-lg text-sm font-medium transition-smooth">
-                    Cancelar
-                  </button>
-                )}
-                <button type="submit" className="bg-accent hover:bg-accent-hover text-white px-4 py-2 rounded-lg text-sm font-medium transition-smooth shadow-sm">
-                  {editingTask ? 'Guardar' : 'Añadir'}
-                </button>
-              </div>
             </div>
 
-            <div className="flex flex-col gap-2 pt-2 border-t border-slate-200/60">
-              <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-600 w-fit select-none">
+            <div className="flex flex-col gap-2 pt-3 border-t border-slate-200/80">
+              <label className="flex items-center gap-2 cursor-pointer text-sm font-semibold text-slate-700 w-fit select-none">
                 <input 
                   type="checkbox" 
                   checked={isRepeat}
                   onChange={handleRepeatCheckboxChange}
                   className="w-4 h-4 text-accent focus:ring-accent border-slate-300 rounded cursor-pointer"
                 />
-                <span>Repetir tarea</span>
+                <span>Repetir tarea regularmente</span>
               </label>
               
               {isRepeat && (
-                <div className="flex flex-col gap-2 mt-1 bg-white p-3 rounded-lg border border-slate-150 transition-all duration-300">
-                  <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Días a repetir:</span>
-                  <div className="flex justify-between gap-1.5">
+                <div className="flex flex-col gap-2 mt-2 bg-white p-3.5 rounded-lg border border-slate-200 shadow-sm transition-all duration-300">
+                  <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Días a repetir:</span>
+                  <div className="flex justify-between gap-1">
                     {weekDays.map(day => {
                       const isSelected = selectedRepeatDays.has(day.value);
                       return (
@@ -367,10 +356,10 @@ export default function DailyTasksModal({ selectedDateStr, onClose, tasks, setTa
                           key={day.value}
                           type="button" 
                           onClick={() => toggleDaySelection(day.value)}
-                          className={`w-8 h-8 rounded-full border text-xs font-semibold transition-smooth flex items-center justify-center select-none ${
+                          className={`w-9 h-9 rounded-full border text-xs font-bold transition-smooth flex items-center justify-center select-none ${
                             isSelected 
-                              ? 'bg-accent text-white border-accent shadow-sm shadow-accent/20' 
-                              : 'bg-slate-50 border-slate-200 hover:border-accent hover:text-accent'
+                              ? 'bg-accent text-white border-accent shadow-md shadow-accent/20' 
+                              : 'bg-slate-50 border-slate-200 hover:border-accent hover:text-accent text-slate-600'
                           }`}
                         >
                           {day.label}
@@ -382,10 +371,10 @@ export default function DailyTasksModal({ selectedDateStr, onClose, tasks, setTa
               )}
 
               {editingTask?.recurringGroupId && isRepeat && (
-                <div className="flex flex-col gap-1.5 mt-1 bg-blue-50/50 p-3 rounded-lg border border-blue-100/60 transition-all duration-300">
-                  <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Aplicar cambios a:</span>
-                  <div className="flex gap-4">
-                    <label className="flex items-center gap-1.5 cursor-pointer text-xs text-slate-700 select-none">
+                <div className="flex flex-col gap-2 mt-2 bg-blue-50 p-3.5 rounded-lg border border-blue-100 shadow-sm transition-all duration-300">
+                  <span className="text-xs font-bold text-slate-600 uppercase tracking-wider">Aplicar cambios a:</span>
+                  <div className="flex gap-4 mt-1">
+                    <label className="flex items-center gap-2 cursor-pointer text-sm text-slate-700 select-none font-medium">
                       <input 
                         type="radio" 
                         name="edit-recurring-scope" 
@@ -396,7 +385,7 @@ export default function DailyTasksModal({ selectedDateStr, onClose, tasks, setTa
                       />
                       <span>Solo esta tarea</span>
                     </label>
-                    <label className="flex items-center gap-1.5 cursor-pointer text-xs text-slate-700 select-none">
+                    <label className="flex items-center gap-2 cursor-pointer text-sm text-slate-700 select-none font-medium">
                       <input 
                         type="radio" 
                         name="edit-recurring-scope" 
@@ -410,6 +399,17 @@ export default function DailyTasksModal({ selectedDateStr, onClose, tasks, setTa
                   </div>
                 </div>
               )}
+            </div>
+
+            <div className="flex justify-end gap-3 mt-2">
+              {editingTask && (
+                <button type="button" onClick={cancelEdit} className="bg-slate-200 hover:bg-slate-300 text-slate-700 px-5 py-2.5 rounded-lg text-sm font-semibold transition-smooth">
+                  Cancelar
+                </button>
+              )}
+              <button type="submit" className="bg-accent hover:bg-accent-hover text-white px-6 py-2.5 rounded-lg text-sm font-bold transition-smooth shadow-md hover:shadow-lg flex items-center gap-2">
+                {editingTask ? '💾 Actualizar Tarea' : '➕ Añadir Tarea'}
+              </button>
             </div>
           </form>
 
