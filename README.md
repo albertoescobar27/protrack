@@ -12,8 +12,7 @@ ProTrack (Seguimiento de Tareas) es una aplicación web de una sola página (SPA
 
 ## Tecnologías Utilizadas
 
-*   **HTML5 & CSS3**: Para la estructura y estilos básicos.
-*   **JavaScript (Vanilla)**: Lógica de la aplicación utilizando principios de inmutabilidad y arquitectura de código limpio.
+*   **React**: Biblioteca de JavaScript para construir interfaces de usuario dinámicas basadas en componentes.
 *   **Vite**: Herramienta de compilación rápida y servidor de desarrollo.
 *   **Tailwind CSS (v4)**: Framework de utilidades CSS para un diseño rápido, moderno y responsivo.
 
