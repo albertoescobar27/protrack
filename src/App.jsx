@@ -28,7 +28,7 @@ export default function App() {
         </div>
         
         <div style={{ display: activeSection === 'dashboard' ? 'block' : 'none' }}>
-          <Dashboard tasks={tasks} />
+          <Dashboard tasks={tasks} goals={goals} />
         </div>
       </main>
     </div>
