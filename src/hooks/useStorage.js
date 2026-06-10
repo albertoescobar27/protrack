@@ -20,24 +20,17 @@ export function useStorage() {
     }
     setTasksState(nextTasks);
     localStorage.setItem('protrack_tasks', JSON.stringify(nextTasks));
+  };
 
-    // Guardar plantillas únicas
-    const templatesSet = new Set(taskTemplates);
-    let added = false;
-    Object.values(nextTasks).forEach(dayTasks => {
-      dayTasks.forEach(t => {
-        const text = t.text?.trim();
-        if (text && !templatesSet.has(text)) {
-          templatesSet.add(text);
-          added = true;
-        }
-      });
-    });
-    if (added) {
-      const newTemplates = Array.from(templatesSet);
-      setTaskTemplatesState(newTemplates);
-      localStorage.setItem('protrack_task_templates', JSON.stringify(newTemplates));
+  const setTaskTemplates = (newTemplates) => {
+    let nextTemplates;
+    if (typeof newTemplates === 'function') {
+      nextTemplates = newTemplates(taskTemplates);
+    } else {
+      nextTemplates = newTemplates;
     }
+    setTaskTemplatesState(nextTemplates);
+    localStorage.setItem('protrack_task_templates', JSON.stringify(nextTemplates));
   };
 
   const setGoals = (newGoals) => {
@@ -98,6 +91,7 @@ export function useStorage() {
     setGoals,
     planner,
     setPlanner,
-    taskTemplates
+    taskTemplates,
+    setTaskTemplates
   };
 }

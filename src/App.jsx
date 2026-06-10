@@ -5,10 +5,11 @@ import Calendar from './components/Calendar';
 import Planner from './components/Planner';
 import Goals from './components/Goals';
 import Dashboard from './components/Dashboard';
+import TaskTemplates from './components/TaskTemplates';
 
 export default function App() {
   const [activeSection, setActiveSection] = useState('calendar');
-  const { tasks, setTasks, goals, setGoals, planner, setPlanner, taskTemplates } = useStorage();
+  const { tasks, setTasks, goals, setGoals, planner, setPlanner, taskTemplates, setTaskTemplates } = useStorage();
 
   return (
     <div className="flex h-screen overflow-hidden text-slate-800">
@@ -29,6 +30,10 @@ export default function App() {
         
         <div style={{ display: activeSection === 'dashboard' ? 'block' : 'none' }}>
           <Dashboard tasks={tasks} goals={goals} />
+        </div>
+        
+        <div style={{ display: activeSection === 'templates' ? 'block' : 'none' }} className="h-full">
+          <TaskTemplates taskTemplates={taskTemplates} setTaskTemplates={setTaskTemplates} />
         </div>
       </main>
     </div>
