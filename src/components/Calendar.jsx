@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import DailyTasksModal from './DailyTasksModal';
 
-export default function Calendar({ tasks, setTasks, goals }) {
+export default function Calendar({ tasks, setTasks, goals, taskTemplates }) {
   const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedDateStr, setSelectedDateStr] = useState(null);
 
@@ -119,6 +119,7 @@ export default function Calendar({ tasks, setTasks, goals }) {
           tasks={tasks}
           setTasks={setTasks}
           goals={goals}
+          taskTemplates={taskTemplates}
         />
       )}
     </section>

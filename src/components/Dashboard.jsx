@@ -5,23 +5,26 @@ export default function Dashboard({ tasks }) {
     let total = 0;
     let completed = 0;
     
+    // Get today's local date string
+    const today = new Date();
+    const todayStr = new Date(today.getTime() - (today.getTimezoneOffset() * 60000)).toISOString().split('T')[0];
+
     // Convert to array of dates and sort descending
     const dates = Object.keys(tasks).sort((a, b) => b.localeCompare(a));
     
-    // Calculate total and completed
-    Object.values(tasks).forEach(dayTasks => {
-      total += dayTasks.length;
-      completed += dayTasks.filter(t => t.completed === true).length;
+    // Calculate total and completed ONLY for today and past days
+    Object.keys(tasks).forEach(dateStr => {
+      if (dateStr <= todayStr) {
+        const dayTasks = tasks[dateStr];
+        total += dayTasks.length;
+        completed += dayTasks.filter(t => t.completed === true).length;
+      }
     });
 
     const percentage = total === 0 ? 0 : Math.round((completed / total) * 100);
 
     // Calculate Streak (>= 80% daily completion)
     let streak = 0;
-    
-    // Get past dates (excluding today if we want, or including today)
-    const today = new Date();
-    const todayStr = new Date(today.getTime() - (today.getTimezoneOffset() * 60000)).toISOString().split('T')[0];
     
     let currentDate = new Date(todayStr);
 

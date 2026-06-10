@@ -8,7 +8,7 @@ import Dashboard from './components/Dashboard';
 
 export default function App() {
   const [activeSection, setActiveSection] = useState('calendar');
-  const { tasks, setTasks, goals, setGoals, planner, setPlanner } = useStorage();
+  const { tasks, setTasks, goals, setGoals, planner, setPlanner, taskTemplates } = useStorage();
 
   return (
     <div className="flex h-screen overflow-hidden text-slate-800">
@@ -16,11 +16,11 @@ export default function App() {
       
       <main className="flex-1 overflow-y-auto no-scrollbar relative bg-slate-50">
         <div style={{ display: activeSection === 'calendar' ? 'block' : 'none' }}>
-          <Calendar tasks={tasks} setTasks={setTasks} goals={goals} />
+          <Calendar tasks={tasks} setTasks={setTasks} goals={goals} taskTemplates={taskTemplates} />
         </div>
         
         <div style={{ display: activeSection === 'planner' ? 'block' : 'none' }}>
-          <Planner planner={planner} setPlanner={setPlanner} />
+          <Planner planner={planner} setPlanner={setPlanner} tasks={tasks} />
         </div>
         
         <div style={{ display: activeSection === 'goals' ? 'block' : 'none' }}>

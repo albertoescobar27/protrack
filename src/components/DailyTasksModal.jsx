@@ -4,10 +4,11 @@ const getLocalISOString = (date) => {
   return new Date(date.getTime() - (date.getTimezoneOffset() * 60000)).toISOString().split('T')[0];
 };
 
-export default function DailyTasksModal({ selectedDateStr, onClose, tasks, setTasks, goals }) {
+export default function DailyTasksModal({ selectedDateStr, onClose, tasks, setTasks, goals, taskTemplates }) {
   const [isVisible, setIsVisible] = useState(false);
   const [text, setText] = useState('');
   const [goalId, setGoalId] = useState('');
+  const [time, setTime] = useState('');
   const [isRepeat, setIsRepeat] = useState(false);
   const [selectedRepeatDays, setSelectedRepeatDays] = useState(new Set());
   
@@ -84,6 +85,7 @@ export default function DailyTasksModal({ selectedDateStr, onClose, tasks, setTa
           if (taskInDay) {
             taskInDay.text = text;
             taskInDay.goalId = goalId || null;
+            taskInDay.time = time ? parseInt(time) : null;
             delete taskInDay.recurringGroupId;
           }
         } else {
@@ -91,7 +93,7 @@ export default function DailyTasksModal({ selectedDateStr, onClose, tasks, setTa
           for (const date in allTasks) {
             allTasks[date] = allTasks[date].map(t => {
               if (t.recurringGroupId === originalGroupId) {
-                return { ...t, text, goalId: goalId || null };
+                return { ...t, text, goalId: goalId || null, time: time ? parseInt(time) : null };
               }
               return t;
             });
@@ -123,6 +125,7 @@ export default function DailyTasksModal({ selectedDateStr, onClose, tasks, setTa
                 text,
                 completed: completedState,
                 goalId: goalId || null,
+                time: time ? parseInt(time) : null,
                 recurringGroupId: originalGroupId
               };
               allTasks[dateStr] = [...allTasks[dateStr], newTask];
@@ -135,6 +138,7 @@ export default function DailyTasksModal({ selectedDateStr, onClose, tasks, setTa
         // Modify ONLY this single occurrence
         originalTask.text = text;
         originalTask.goalId = goalId || null;
+        originalTask.time = time ? parseInt(time) : null;
 
         if (isRepeat && !originalGroupId && selectedRepeatDays.size > 0) {
           const newGroupId = 'group-' + Date.now().toString();
@@ -156,6 +160,7 @@ export default function DailyTasksModal({ selectedDateStr, onClose, tasks, setTa
                 text,
                 completed: false,
                 goalId: goalId || null,
+                time: time ? parseInt(time) : null,
                 recurringGroupId: newGroupId
               };
               allTasks[dateStr] = [...allTasks[dateStr], newTask];
@@ -184,6 +189,7 @@ export default function DailyTasksModal({ selectedDateStr, onClose, tasks, setTa
               text,
               completed: false,
               goalId: goalId || null,
+              time: time ? parseInt(time) : null,
               recurringGroupId: groupId
             };
             allTasks[dateStr] = [...allTasks[dateStr], newTask];
@@ -197,7 +203,8 @@ export default function DailyTasksModal({ selectedDateStr, onClose, tasks, setTa
           id: Date.now().toString(),
           text,
           completed: false,
-          goalId: goalId || null
+          goalId: goalId || null,
+          time: time ? parseInt(time) : null
         };
         allTasks[selectedDateStr] = [...allTasks[selectedDateStr], newTask];
       }
@@ -211,6 +218,7 @@ export default function DailyTasksModal({ selectedDateStr, onClose, tasks, setTa
     setEditingTask(null);
     setText('');
     setGoalId('');
+    setTime('');
     setIsRepeat(false);
     setSelectedRepeatDays(new Set());
     setRecurringScope('single');
@@ -220,6 +228,7 @@ export default function DailyTasksModal({ selectedDateStr, onClose, tasks, setTa
     setEditingTask({ ...task, dateStr: selectedDateStr });
     setText(task.text);
     setGoalId(task.goalId || '');
+    setTime(task.time ? task.time.toString() : '');
     
     if (task.recurringGroupId) {
       setIsRepeat(true);
@@ -286,16 +295,34 @@ export default function DailyTasksModal({ selectedDateStr, onClose, tasks, setTa
         </div>
         
         <div className="p-6">
+          <datalist id="task-templates">
+            {(taskTemplates || []).map((t, idx) => (
+              <option key={idx} value={t} />
+            ))}
+          </datalist>
           <form onSubmit={handleSubmit} className="flex flex-col gap-3 mb-6 bg-slate-50 p-4 rounded-xl border border-slate-100">
             <div className="flex gap-2">
               <input 
                 type="text" 
                 required 
+                list="task-templates"
                 placeholder="Nueva tarea..." 
                 value={text}
                 onChange={e => setText(e.target.value)}
                 className="flex-1 px-4 py-2 bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-smooth text-sm"
               />
+              <select
+                value={time}
+                onChange={e => setTime(e.target.value)}
+                className="px-3 py-2 bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-accent text-sm max-w-[100px]"
+              >
+                <option value="">(Hora)</option>
+                {Array.from({length: 17}, (_, i) => i + 6).map(h => {
+                  const ampm = h >= 12 ? 'PM' : 'AM';
+                  const displayHour = h > 12 ? h - 12 : h;
+                  return <option key={h} value={h}>{displayHour}:00 {ampm}</option>;
+                })}
+              </select>
               <select 
                 value={goalId}
                 onChange={e => setGoalId(e.target.value)}
@@ -412,7 +439,14 @@ export default function DailyTasksModal({ selectedDateStr, onClose, tasks, setTa
                       className={`mt-1 w-4 h-4 text-accent focus:ring-accent border-slate-300 rounded cursor-pointer ${isFailed ? 'cursor-not-allowed opacity-50' : ''}`}
                     />
                     <div className="flex-1">
-                      <p className="text-sm font-medium">{task.text}</p>
+                      <p className="text-sm font-medium">
+                        {task.time && (
+                          <span className="inline-block mr-2 text-[10px] bg-slate-200 text-slate-600 px-1.5 py-0.5 rounded font-bold">
+                            {task.time > 12 ? task.time - 12 : task.time}:00 {task.time >= 12 ? 'PM' : 'AM'}
+                          </span>
+                        )}
+                        {task.text}
+                      </p>
                       {task.goalId && goals.find(g => g.id === task.goalId) && (
                         <span className="inline-block mt-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">
                           {goals.find(g => g.id === task.goalId).title}

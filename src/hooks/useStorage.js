@@ -3,11 +3,13 @@ import { useState, useEffect } from 'react';
 const getInitialTasks = () => JSON.parse(localStorage.getItem('protrack_tasks') || '{}');
 const getInitialGoals = () => JSON.parse(localStorage.getItem('protrack_goals') || '[]');
 const getInitialPlanner = () => JSON.parse(localStorage.getItem('protrack_planner') || '[]');
+const getInitialTaskTemplates = () => JSON.parse(localStorage.getItem('protrack_task_templates') || '[]');
 
 export function useStorage() {
   const [tasks, setTasksState] = useState(getInitialTasks);
   const [goals, setGoalsState] = useState(getInitialGoals);
   const [planner, setPlannerState] = useState(getInitialPlanner);
+  const [taskTemplates, setTaskTemplatesState] = useState(getInitialTaskTemplates);
 
   const setTasks = (newTasks) => {
     let nextTasks;
@@ -18,6 +20,24 @@ export function useStorage() {
     }
     setTasksState(nextTasks);
     localStorage.setItem('protrack_tasks', JSON.stringify(nextTasks));
+
+    // Guardar plantillas únicas
+    const templatesSet = new Set(taskTemplates);
+    let added = false;
+    Object.values(nextTasks).forEach(dayTasks => {
+      dayTasks.forEach(t => {
+        const text = t.text?.trim();
+        if (text && !templatesSet.has(text)) {
+          templatesSet.add(text);
+          added = true;
+        }
+      });
+    });
+    if (added) {
+      const newTemplates = Array.from(templatesSet);
+      setTaskTemplatesState(newTemplates);
+      localStorage.setItem('protrack_task_templates', JSON.stringify(newTemplates));
+    }
   };
 
   const setGoals = (newGoals) => {
@@ -77,6 +97,7 @@ export function useStorage() {
     goals,
     setGoals,
     planner,
-    setPlanner
+    setPlanner,
+    taskTemplates
   };
 }
