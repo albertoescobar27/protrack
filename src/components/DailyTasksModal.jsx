@@ -1,0 +1,448 @@
+import React, { useState, useEffect } from 'react';
+
+const getLocalISOString = (date) => {
+  return new Date(date.getTime() - (date.getTimezoneOffset() * 60000)).toISOString().split('T')[0];
+};
+
+export default function DailyTasksModal({ selectedDateStr, onClose, tasks, setTasks, goals }) {
+  const [isVisible, setIsVisible] = useState(false);
+  const [text, setText] = useState('');
+  const [goalId, setGoalId] = useState('');
+  const [isRepeat, setIsRepeat] = useState(false);
+  const [selectedRepeatDays, setSelectedRepeatDays] = useState(new Set());
+  
+  const [editingTask, setEditingTask] = useState(null);
+  const [recurringScope, setRecurringScope] = useState('single');
+
+  useEffect(() => {
+    // For smooth transition in
+    setIsVisible(true);
+  }, []);
+
+  const handleClose = () => {
+    setIsVisible(false);
+    setTimeout(onClose, 300); // match transition duration
+  };
+
+  const toggleDaySelection = (dayValue) => {
+    setSelectedRepeatDays(prev => {
+      const next = new Set(prev);
+      if (next.has(dayValue)) next.delete(dayValue);
+      else next.add(dayValue);
+      return next;
+    });
+  };
+
+  const handleRepeatCheckboxChange = (e) => {
+    const checked = e.target.checked;
+    setIsRepeat(checked);
+    if (checked && selectedRepeatDays.size === 0 && selectedDateStr) {
+      const dateObj = new Date(selectedDateStr + 'T12:00:00');
+      toggleDaySelection(dateObj.getDay());
+    } else if (!checked) {
+      setSelectedRepeatDays(new Set());
+    }
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (!text.trim()) return;
+
+    const allTasks = { ...tasks };
+
+    if (editingTask) {
+      // Editing logic
+      const editingTaskId = editingTask.id;
+      const editingTaskDate = editingTask.dateStr;
+      const dayTasks = allTasks[editingTaskDate] || [];
+      const editingTaskIndex = dayTasks.findIndex(t => t.id === editingTaskId);
+      
+      if (editingTaskIndex === -1) {
+        cancelEdit();
+        return;
+      }
+
+      const originalTask = dayTasks[editingTaskIndex];
+      const originalGroupId = originalTask.recurringGroupId;
+
+      if (recurringScope === 'all' && originalGroupId) {
+        if (!isRepeat) {
+          // Delete other occurrences
+          for (const date in allTasks) {
+            if (date >= editingTaskDate) {
+              allTasks[date] = allTasks[date].filter(t => {
+                if (t.recurringGroupId === originalGroupId) {
+                  return date === editingTaskDate && t.id === editingTaskId;
+                }
+                return true;
+              });
+              if (allTasks[date].length === 0) delete allTasks[date];
+            }
+          }
+          // Convert to single task
+          const taskInDay = allTasks[editingTaskDate].find(t => t.id === editingTaskId);
+          if (taskInDay) {
+            taskInDay.text = text;
+            taskInDay.goalId = goalId || null;
+            delete taskInDay.recurringGroupId;
+          }
+        } else {
+          // Update all
+          for (const date in allTasks) {
+            allTasks[date] = allTasks[date].map(t => {
+              if (t.recurringGroupId === originalGroupId) {
+                return { ...t, text, goalId: goalId || null };
+              }
+              return t;
+            });
+          }
+
+          // Regenerate futures
+          for (const date in allTasks) {
+            if (date >= editingTaskDate) {
+              allTasks[date] = allTasks[date].filter(t => t.recurringGroupId !== originalGroupId);
+              if (allTasks[date].length === 0) delete allTasks[date];
+            }
+          }
+
+          const startYear = new Date(editingTaskDate + 'T12:00:00').getFullYear();
+          const endYearDate = new Date(startYear, 11, 31);
+          let currentDateIter = new Date(editingTaskDate + 'T12:00:00');
+          let tasksAddedCount = 0;
+          
+          while (currentDateIter <= endYearDate) {
+            const dayOfWeek = currentDateIter.getDay();
+            if (selectedRepeatDays.has(dayOfWeek)) {
+              const dateStr = getLocalISOString(currentDateIter);
+              if (!allTasks[dateStr]) allTasks[dateStr] = [];
+              const isEditingDate = dateStr === editingTaskDate;
+              const completedState = isEditingDate ? originalTask.completed : false;
+
+              const newTask = {
+                id: isEditingDate ? editingTaskId : (Date.now().toString() + '-' + tasksAddedCount),
+                text,
+                completed: completedState,
+                goalId: goalId || null,
+                recurringGroupId: originalGroupId
+              };
+              allTasks[dateStr] = [...allTasks[dateStr], newTask];
+              tasksAddedCount++;
+            }
+            currentDateIter.setDate(currentDateIter.getDate() + 1);
+          }
+        }
+      } else {
+        // Modify ONLY this single occurrence
+        originalTask.text = text;
+        originalTask.goalId = goalId || null;
+
+        if (isRepeat && !originalGroupId && selectedRepeatDays.size > 0) {
+          const newGroupId = 'group-' + Date.now().toString();
+          originalTask.recurringGroupId = newGroupId;
+
+          const startYear = new Date(editingTaskDate + 'T12:00:00').getFullYear();
+          const endYearDate = new Date(startYear, 11, 31);
+          let currentDateIter = new Date(editingTaskDate + 'T12:00:00');
+          currentDateIter.setDate(currentDateIter.getDate() + 1);
+          
+          let tasksAddedCount = 0;
+          while (currentDateIter <= endYearDate) {
+            const dayOfWeek = currentDateIter.getDay();
+            if (selectedRepeatDays.has(dayOfWeek)) {
+              const dateStr = getLocalISOString(currentDateIter);
+              if (!allTasks[dateStr]) allTasks[dateStr] = [];
+              const newTask = {
+                id: Date.now().toString() + '-' + tasksAddedCount,
+                text,
+                completed: false,
+                goalId: goalId || null,
+                recurringGroupId: newGroupId
+              };
+              allTasks[dateStr] = [...allTasks[dateStr], newTask];
+              tasksAddedCount++;
+            }
+            currentDateIter.setDate(currentDateIter.getDate() + 1);
+          }
+        }
+      }
+    } else {
+      // Add new task
+      if (isRepeat && selectedRepeatDays.size > 0) {
+        const startYear = new Date(selectedDateStr + 'T12:00:00').getFullYear();
+        const endYearDate = new Date(startYear, 11, 31);
+        let currentDateIter = new Date(selectedDateStr + 'T12:00:00');
+        const groupId = 'group-' + Date.now().toString();
+
+        let tasksAddedCount = 0;
+        while (currentDateIter <= endYearDate) {
+          const dayOfWeek = currentDateIter.getDay();
+          if (selectedRepeatDays.has(dayOfWeek)) {
+            const dateStr = getLocalISOString(currentDateIter);
+            if (!allTasks[dateStr]) allTasks[dateStr] = [];
+            const newTask = {
+              id: Date.now().toString() + '-' + tasksAddedCount,
+              text,
+              completed: false,
+              goalId: goalId || null,
+              recurringGroupId: groupId
+            };
+            allTasks[dateStr] = [...allTasks[dateStr], newTask];
+            tasksAddedCount++;
+          }
+          currentDateIter.setDate(currentDateIter.getDate() + 1);
+        }
+      } else {
+        if (!allTasks[selectedDateStr]) allTasks[selectedDateStr] = [];
+        const newTask = {
+          id: Date.now().toString(),
+          text,
+          completed: false,
+          goalId: goalId || null
+        };
+        allTasks[selectedDateStr] = [...allTasks[selectedDateStr], newTask];
+      }
+    }
+
+    setTasks(allTasks);
+    cancelEdit();
+  };
+
+  const cancelEdit = () => {
+    setEditingTask(null);
+    setText('');
+    setGoalId('');
+    setIsRepeat(false);
+    setSelectedRepeatDays(new Set());
+    setRecurringScope('single');
+  };
+
+  const startEdit = (task) => {
+    setEditingTask({ ...task, dateStr: selectedDateStr });
+    setText(task.text);
+    setGoalId(task.goalId || '');
+    
+    if (task.recurringGroupId) {
+      setIsRepeat(true);
+      const days = new Set();
+      Object.keys(tasks).forEach(date => {
+        tasks[date].forEach(t => {
+          if (t.recurringGroupId === task.recurringGroupId) {
+            const weekday = new Date(date + 'T12:00:00').getDay();
+            days.add(weekday);
+          }
+        });
+      });
+      setSelectedRepeatDays(days);
+      setRecurringScope('single');
+    } else {
+      setIsRepeat(false);
+      setSelectedRepeatDays(new Set());
+    }
+  };
+
+  const toggleCompletion = (taskId, completed) => {
+    const dayTasks = tasks[selectedDateStr] || [];
+    const newTasks = {
+      ...tasks,
+      [selectedDateStr]: dayTasks.map(t => t.id === taskId ? { ...t, completed } : t)
+    };
+    setTasks(newTasks);
+  };
+
+  const deleteTask = (taskId) => {
+    const dayTasks = tasks[selectedDateStr] || [];
+    const newDayTasks = dayTasks.filter(t => t.id !== taskId);
+    const newTasks = { ...tasks, [selectedDateStr]: newDayTasks };
+    if (newDayTasks.length === 0) delete newTasks[selectedDateStr];
+    setTasks(newTasks);
+  };
+
+  const dateObj = new Date(selectedDateStr + 'T12:00:00');
+  const dateTitle = dateObj.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const dayTasks = tasks[selectedDateStr] || [];
+  
+  const todayStr = getLocalISOString(new Date());
+  const isPast = selectedDateStr < todayStr;
+
+  const weekDays = [
+    { label: 'L', value: 1 },
+    { label: 'M', value: 2 },
+    { label: 'M', value: 3 },
+    { label: 'J', value: 4 },
+    { label: 'V', value: 5 },
+    { label: 'S', value: 6 },
+    { label: 'D', value: 0 },
+  ];
+
+  return (
+    <div 
+      className={`fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 transition-opacity duration-300 ${isVisible ? 'opacity-100' : 'opacity-0'}`}
+      onClick={(e) => { if (e.target === e.currentTarget) handleClose(); }}
+    >
+      <div className={`bg-white rounded-xl shadow-xl w-full max-w-md mx-4 overflow-hidden transform transition-smooth duration-300 ${isVisible ? 'scale-100' : 'scale-95'}`}>
+        <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+          <h3 className="text-lg font-bold text-text-dark capitalize">{dateTitle}</h3>
+          <button onClick={handleClose} className="text-slate-400 hover:text-slate-700 text-2xl leading-none">&times;</button>
+        </div>
+        
+        <div className="p-6">
+          <form onSubmit={handleSubmit} className="flex flex-col gap-3 mb-6 bg-slate-50 p-4 rounded-xl border border-slate-100">
+            <div className="flex gap-2">
+              <input 
+                type="text" 
+                required 
+                placeholder="Nueva tarea..." 
+                value={text}
+                onChange={e => setText(e.target.value)}
+                className="flex-1 px-4 py-2 bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-smooth text-sm"
+              />
+              <select 
+                value={goalId}
+                onChange={e => setGoalId(e.target.value)}
+                className="px-3 py-2 bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-accent text-sm max-w-[120px]"
+              >
+                <option value="">(Sin obj.)</option>
+                {goals.map(g => (
+                  <option key={g.id} value={g.id}>{g.title}</option>
+                ))}
+              </select>
+              <div className="flex gap-1.5 flex-shrink-0">
+                {editingTask && (
+                  <button type="button" onClick={cancelEdit} className="bg-slate-200 hover:bg-slate-300 text-slate-700 px-3 py-2 rounded-lg text-sm font-medium transition-smooth">
+                    Cancelar
+                  </button>
+                )}
+                <button type="submit" className="bg-accent hover:bg-accent-hover text-white px-4 py-2 rounded-lg text-sm font-medium transition-smooth shadow-sm">
+                  {editingTask ? 'Guardar' : 'Añadir'}
+                </button>
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-2 pt-2 border-t border-slate-200/60">
+              <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-600 w-fit select-none">
+                <input 
+                  type="checkbox" 
+                  checked={isRepeat}
+                  onChange={handleRepeatCheckboxChange}
+                  className="w-4 h-4 text-accent focus:ring-accent border-slate-300 rounded cursor-pointer"
+                />
+                <span>Repetir tarea</span>
+              </label>
+              
+              {isRepeat && (
+                <div className="flex flex-col gap-2 mt-1 bg-white p-3 rounded-lg border border-slate-150 transition-all duration-300">
+                  <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Días a repetir:</span>
+                  <div className="flex justify-between gap-1.5">
+                    {weekDays.map(day => {
+                      const isSelected = selectedRepeatDays.has(day.value);
+                      return (
+                        <button 
+                          key={day.value}
+                          type="button" 
+                          onClick={() => toggleDaySelection(day.value)}
+                          className={`w-8 h-8 rounded-full border text-xs font-semibold transition-smooth flex items-center justify-center select-none ${
+                            isSelected 
+                              ? 'bg-accent text-white border-accent shadow-sm shadow-accent/20' 
+                              : 'bg-slate-50 border-slate-200 hover:border-accent hover:text-accent'
+                          }`}
+                        >
+                          {day.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {editingTask?.recurringGroupId && isRepeat && (
+                <div className="flex flex-col gap-1.5 mt-1 bg-blue-50/50 p-3 rounded-lg border border-blue-100/60 transition-all duration-300">
+                  <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Aplicar cambios a:</span>
+                  <div className="flex gap-4">
+                    <label className="flex items-center gap-1.5 cursor-pointer text-xs text-slate-700 select-none">
+                      <input 
+                        type="radio" 
+                        name="edit-recurring-scope" 
+                        value="single" 
+                        checked={recurringScope === 'single'}
+                        onChange={e => setRecurringScope(e.target.value)}
+                        className="w-4 h-4 text-accent focus:ring-accent border-slate-300 cursor-pointer"
+                      />
+                      <span>Solo esta tarea</span>
+                    </label>
+                    <label className="flex items-center gap-1.5 cursor-pointer text-xs text-slate-700 select-none">
+                      <input 
+                        type="radio" 
+                        name="edit-recurring-scope" 
+                        value="all" 
+                        checked={recurringScope === 'all'}
+                        onChange={e => setRecurringScope(e.target.value)}
+                        className="w-4 h-4 text-accent focus:ring-accent border-slate-300 cursor-pointer"
+                      />
+                      <span>Toda la serie</span>
+                    </label>
+                  </div>
+                </div>
+              )}
+            </div>
+          </form>
+
+          <div className="space-y-3 max-h-80 overflow-y-auto pr-2 no-scrollbar">
+            {dayTasks.length === 0 ? (
+              <p className="text-sm text-slate-400 text-center py-4">No hay tareas para este día.</p>
+            ) : (
+              dayTasks.map(task => {
+                const isFailed = task.completed === 'failed' || (isPast && !task.completed);
+                let itemStyle = 'p-3 rounded-lg border flex items-start gap-3 transition-smooth ';
+                
+                if (task.completed === true) {
+                  itemStyle += 'bg-slate-50 border-slate-200 opacity-60 line-through text-slate-500';
+                } else if (isFailed) {
+                  itemStyle += 'bg-danger-light border-danger/30 text-danger';
+                } else {
+                  itemStyle += 'bg-white border-slate-200 text-text-dark';
+                }
+
+                return (
+                  <div key={task.id} className={itemStyle}>
+                    <input 
+                      type="checkbox" 
+                      checked={task.completed === true}
+                      disabled={isFailed}
+                      onChange={e => toggleCompletion(task.id, e.target.checked)}
+                      className={`mt-1 w-4 h-4 text-accent focus:ring-accent border-slate-300 rounded cursor-pointer ${isFailed ? 'cursor-not-allowed opacity-50' : ''}`}
+                    />
+                    <div className="flex-1">
+                      <p className="text-sm font-medium">{task.text}</p>
+                      {task.goalId && goals.find(g => g.id === task.goalId) && (
+                        <span className="inline-block mt-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">
+                          {goals.find(g => g.id === task.goalId).title}
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1.5 self-center flex-shrink-0">
+                      <button 
+                        onClick={() => startEdit(task)}
+                        title="Editar tarea"
+                        className="p-1 hover:bg-slate-100 rounded-md transition-smooth flex items-center justify-center text-slate-400 hover:text-accent"
+                      >
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                        </svg>
+                      </button>
+                      <button 
+                        onClick={() => deleteTask(task.id)}
+                        className="text-slate-400 hover:text-danger text-xl px-1 hover:bg-slate-100 rounded-md transition-smooth flex items-center justify-center h-6 w-6 pb-1"
+                      >
+                        &times;
+                      </button>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

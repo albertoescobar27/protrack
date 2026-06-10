@@ -1,0 +1,36 @@
+import React, { useState } from 'react';
+import { useStorage } from './hooks/useStorage';
+import Sidebar from './components/Sidebar';
+import Calendar from './components/Calendar';
+import Planner from './components/Planner';
+import Goals from './components/Goals';
+import Dashboard from './components/Dashboard';
+
+export default function App() {
+  const [activeSection, setActiveSection] = useState('calendar');
+  const { tasks, setTasks, goals, setGoals, planner, setPlanner } = useStorage();
+
+  return (
+    <div className="flex h-screen overflow-hidden text-slate-800">
+      <Sidebar activeSection={activeSection} setActiveSection={setActiveSection} />
+      
+      <main className="flex-1 overflow-y-auto no-scrollbar relative bg-slate-50">
+        <div style={{ display: activeSection === 'calendar' ? 'block' : 'none' }}>
+          <Calendar tasks={tasks} setTasks={setTasks} goals={goals} />
+        </div>
+        
+        <div style={{ display: activeSection === 'planner' ? 'block' : 'none' }}>
+          <Planner planner={planner} setPlanner={setPlanner} />
+        </div>
+        
+        <div style={{ display: activeSection === 'goals' ? 'block' : 'none' }}>
+          <Goals goals={goals} setGoals={setGoals} tasks={tasks} setTasks={setTasks} />
+        </div>
+        
+        <div style={{ display: activeSection === 'dashboard' ? 'block' : 'none' }}>
+          <Dashboard tasks={tasks} />
+        </div>
+      </main>
+    </div>
+  );
+}
