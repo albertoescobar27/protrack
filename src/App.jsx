@@ -25,7 +25,7 @@ export default function App() {
         </div>
         
         <div style={{ display: activeSection === 'goals' ? 'block' : 'none' }}>
-          <Goals goals={goals} setGoals={setGoals} tasks={tasks} setTasks={setTasks} />
+          <Goals goals={goals} setGoals={setGoals} tasks={tasks} setTasks={setTasks} taskTemplates={taskTemplates} setTaskTemplates={setTaskTemplates} />
         </div>
         
         <div style={{ display: activeSection === 'dashboard' ? 'block' : 'none' }}>
