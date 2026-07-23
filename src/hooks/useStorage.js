@@ -57,6 +57,7 @@ export function useStorage() {
 
   useEffect(() => {
     // AUTO RULE: Mark incomplete tasks from past days as "failed"
+    // AND automatically create a copy of them in the current day (dragging effect)
     const today = new Date();
     // Use local date string YYYY-MM-DD
     const todayStr = new Date(today.getTime() - (today.getTimezoneOffset() * 60000)).toISOString().split('T')[0];
@@ -64,12 +65,24 @@ export function useStorage() {
 
     const currentTasks = getInitialTasks();
     const updatedTasksObj = { ...currentTasks };
+    const draggedTasks = [];
 
     for (const date in updatedTasksObj) {
       if (date < todayStr) {
         const dateTasks = updatedTasksObj[date].map(task => {
           if (task.completed === false) {
             updated = true;
+            
+            // Collect the incomplete task to be dragged to today
+            // ONLY if it's not a repetitive task
+            if (!task.recurringGroupId) {
+              draggedTasks.push({
+                ...task,
+                id: Date.now() + Math.random().toString(36).substring(2, 11),
+                completed: false
+              });
+            }
+
             return { ...task, completed: 'failed' };
           }
           return task;
@@ -78,6 +91,14 @@ export function useStorage() {
       }
     }
     
+    if (draggedTasks.length > 0) {
+      if (!updatedTasksObj[todayStr]) {
+        updatedTasksObj[todayStr] = [];
+      }
+      updatedTasksObj[todayStr] = [...updatedTasksObj[todayStr], ...draggedTasks];
+      updated = true;
+    }
+
     if (updated) {
       setTasksState(updatedTasksObj);
       localStorage.setItem('protrack_tasks', JSON.stringify(updatedTasksObj));
