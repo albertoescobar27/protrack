@@ -59,33 +59,59 @@ export default function Sidebar({ activeSection, setActiveSection }) {
   ];
 
   return (
-    <aside className="w-64 bg-white border-r border-slate-200 flex flex-col transition-smooth shrink-0">
-      <div className="p-6 border-b border-slate-100">
-        <h1 className="text-xl font-bold tracking-tight text-text-dark flex items-center gap-2">
-          <svg className="w-6 h-6 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-          </svg>
-          ProTrack
-        </h1>
-      </div>
-      
-      <nav className="flex-1 p-4 space-y-2">
+    <>
+      {/* Desktop Sidebar */}
+      <aside className="hidden md:flex w-64 bg-white border-r border-slate-200 flex-col transition-smooth shrink-0">
+        <div className="p-6 border-b border-slate-100">
+          <h1 className="text-xl font-bold tracking-tight text-text-dark flex items-center gap-2">
+            <svg className="w-6 h-6 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+            </svg>
+            ProTrack
+          </h1>
+        </div>
+        
+        <nav className="flex-1 p-4 space-y-2">
+          {navItems.map((item) => {
+            const isActive = activeSection === item.id;
+            return (
+              <button
+                key={item.id}
+                onClick={() => setActiveSection(item.id)}
+                className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left text-sm font-medium transition-smooth hover:bg-slate-50 ${
+                  isActive ? 'text-accent bg-blue-50' : 'text-slate-600'
+                }`}
+              >
+                {item.icon}
+                {item.label}
+              </button>
+            );
+          })}
+        </nav>
+      </aside>
+
+      {/* Mobile Bottom Navigation */}
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-white border-t border-slate-200 flex justify-around items-center py-1.5 px-1 shadow-lg">
         {navItems.map((item) => {
           const isActive = activeSection === item.id;
           return (
             <button
               key={item.id}
               onClick={() => setActiveSection(item.id)}
-              className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left text-sm font-medium transition-smooth hover:bg-slate-50 ${
-                isActive ? 'text-accent bg-blue-50' : 'text-slate-600'
+              className={`flex flex-col items-center justify-center min-w-[44px] min-h-[44px] px-1 py-1 rounded-lg transition-smooth ${
+                isActive ? 'text-accent' : 'text-slate-500 hover:text-slate-800'
               }`}
             >
-              {item.icon}
-              {item.label}
+              <div className="w-5 h-5 mb-0.5 flex items-center justify-center">
+                {item.icon}
+              </div>
+              <span className="text-[10px] font-medium leading-none truncate max-w-[56px]">
+                {item.label === 'Planificador' ? 'Horarios' : item.label}
+              </span>
             </button>
           );
         })}
       </nav>
-    </aside>
+    </>
   );
 }

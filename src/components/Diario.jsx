@@ -272,17 +272,17 @@ export default function Diario({ tasks, setTasks, goals, taskTemplates }) {
   ];
 
   return (
-    <div className="p-8 max-w-4xl mx-auto h-full flex flex-col">
-      <div className="mb-8 flex justify-between items-end">
+    <div className="p-4 md:p-8 max-w-4xl mx-auto h-full flex flex-col">
+      <div className="mb-6 md:mb-8 flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4">
         <div>
-          <h2 className="text-3xl font-bold text-text-dark tracking-tight capitalize">
+          <h2 className="text-xl md:text-3xl font-bold text-text-dark tracking-tight capitalize">
             Mi Diario
           </h2>
           <p className="text-slate-500 mt-2 font-medium">{dateTitle}</p>
         </div>
         <button
           onClick={() => setIsModalOpen(true)}
-          className="bg-accent hover:bg-accent-hover text-white px-6 py-2.5 rounded-xl text-sm font-bold transition-smooth shadow-md hover:shadow-lg flex items-center gap-2"
+          className="bg-accent hover:bg-accent-hover text-white px-6 py-2.5 rounded-xl text-sm font-bold transition-smooth shadow-md hover:shadow-lg flex items-center justify-center gap-2 w-full sm:w-auto"
         >
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
@@ -321,11 +321,11 @@ export default function Diario({ tasks, setTasks, goals, taskTemplates }) {
                   />
                 </div>
                 
-                <div className="flex flex-wrap md:flex-nowrap gap-3">
+                <div className="flex flex-col md:flex-row gap-3 w-full">
                   <select
                     value={time}
                     onChange={e => setTime(e.target.value)}
-                    className="flex-1 px-3 py-2.5 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 text-sm shadow-sm"
+                    className="w-full md:flex-1 px-3 py-2.5 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 text-sm shadow-sm"
                   >
                     <option value="">🕒 Sin hora</option>
                     {Array.from({length: 17}, (_, i) => i + 6).map(h => {
@@ -337,7 +337,7 @@ export default function Diario({ tasks, setTasks, goals, taskTemplates }) {
                   <select 
                     value={goalId}
                     onChange={e => setGoalId(e.target.value)}
-                    className="flex-1 px-3 py-2.5 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 text-sm shadow-sm"
+                    className="w-full md:flex-1 px-3 py-2.5 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 text-sm shadow-sm"
                   >
                     <option value="">🎯 Sin objetivo (Opcional)</option>
                     {goals.map(g => (
@@ -438,7 +438,7 @@ export default function Diario({ tasks, setTasks, goals, taskTemplates }) {
           </span>
         </h3>
         
-        <div className="space-y-3 flex-1 overflow-y-auto pr-2 no-scrollbar">
+        <div className="flex flex-col gap-3 flex-1 overflow-y-auto pr-2 no-scrollbar">
           {dayTasks.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center text-slate-400">
               <svg className="w-16 h-16 mb-4 text-slate-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -462,13 +462,13 @@ export default function Diario({ tasks, setTasks, goals, taskTemplates }) {
 
               return (
                 <div key={task.id} className={itemStyle}>
-                  <div className="pt-0.5 flex-shrink-0">
+                  <div className="w-11 h-11 flex items-center justify-center flex-shrink-0 -ml-2 -mt-2">
                     <input 
                       type="checkbox" 
                       checked={task.completed === true}
                       disabled={isFailed}
                       onChange={e => toggleCompletion(task.id, e.target.checked)}
-                      className={`w-5 h-5 text-accent focus:ring-accent border-slate-300 rounded cursor-pointer ${isFailed ? 'cursor-not-allowed opacity-50' : ''}`}
+                      className={`w-6 h-6 text-accent focus:ring-accent border-slate-300 rounded cursor-pointer ${isFailed ? 'cursor-not-allowed opacity-50' : ''}`}
                     />
                   </div>
                   <div className="flex-1">

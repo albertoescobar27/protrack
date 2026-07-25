@@ -309,11 +309,11 @@ export default function DailyTasksModal({ selectedDateStr, onClose, tasks, setTa
               />
             </div>
             
-            <div className="flex gap-3">
+            <div className="flex flex-col md:flex-row gap-3 w-full">
               <select
                 value={time}
                 onChange={e => setTime(e.target.value)}
-                className="flex-1 px-3 py-2.5 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 text-sm shadow-sm"
+                className="w-full md:flex-1 px-3 py-2.5 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 text-sm shadow-sm"
               >
                 <option value="">🕒 Sin hora</option>
                 {Array.from({length: 17}, (_, i) => i + 6).map(h => {
@@ -325,7 +325,7 @@ export default function DailyTasksModal({ selectedDateStr, onClose, tasks, setTa
               <select 
                 value={goalId}
                 onChange={e => setGoalId(e.target.value)}
-                className="flex-1 px-3 py-2.5 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 text-sm shadow-sm"
+                className="w-full md:flex-1 px-3 py-2.5 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 text-sm shadow-sm"
               >
                 <option value="">🎯 Sin objetivo</option>
                 {goals.map(g => (
@@ -413,7 +413,7 @@ export default function DailyTasksModal({ selectedDateStr, onClose, tasks, setTa
             </div>
           </form>
 
-          <div className="space-y-3 max-h-80 overflow-y-auto pr-2 no-scrollbar">
+          <div className="flex flex-col gap-3 max-h-80 overflow-y-auto pr-2 no-scrollbar">
             {dayTasks.length === 0 ? (
               <p className="text-sm text-slate-400 text-center py-4">No hay tareas para este día.</p>
             ) : (
@@ -431,13 +431,15 @@ export default function DailyTasksModal({ selectedDateStr, onClose, tasks, setTa
 
                 return (
                   <div key={task.id} className={itemStyle}>
-                    <input 
-                      type="checkbox" 
-                      checked={task.completed === true}
-                      disabled={isFailed}
-                      onChange={e => toggleCompletion(task.id, e.target.checked)}
-                      className={`mt-1 w-4 h-4 text-accent focus:ring-accent border-slate-300 rounded cursor-pointer ${isFailed ? 'cursor-not-allowed opacity-50' : ''}`}
-                    />
+                    <div className="w-11 h-11 flex items-center justify-center flex-shrink-0 -ml-2 -mt-1.5">
+                      <input 
+                        type="checkbox" 
+                        checked={task.completed === true}
+                        disabled={isFailed}
+                        onChange={e => toggleCompletion(task.id, e.target.checked)}
+                        className={`w-6 h-6 text-accent focus:ring-accent border-slate-300 rounded cursor-pointer ${isFailed ? 'cursor-not-allowed opacity-50' : ''}`}
+                      />
+                    </div>
                     <div className="flex-1">
                       <p className="text-sm font-medium">
                         {task.time && (

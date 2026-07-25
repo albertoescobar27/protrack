@@ -88,22 +88,22 @@ export default function Goals({ goals, setGoals, tasks, setTasks, taskTemplates,
   };
 
   return (
-    <section className="p-8">
+    <section className="p-4 md:p-8">
       <div className="max-w-5xl mx-auto">
-        <header className="mb-8 flex justify-between items-center">
+        <header className="mb-6 md:mb-8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div>
-            <h2 className="text-3xl font-bold tracking-tight">Objetivos en Curso</h2>
-            <p className="text-slate-500 mt-1">Define y haz seguimiento a tus metas a largo plazo.</p>
+            <h2 className="text-xl md:text-3xl font-bold tracking-tight">Objetivos en Curso</h2>
+            <p className="text-slate-500 mt-1 text-sm md:text-base">Define y haz seguimiento a tus metas a largo plazo.</p>
           </div>
           <button 
             onClick={handleNewGoal}
-            className="bg-accent hover:bg-accent-hover text-white px-5 py-2.5 rounded-lg font-medium transition-smooth shadow-sm"
+            className="bg-accent hover:bg-accent-hover text-white px-5 py-2.5 rounded-lg font-medium transition-smooth shadow-sm w-full sm:w-auto text-center"
           >
             + Nuevo Objetivo
           </button>
         </header>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
           {goals.length === 0 ? (
             <div className="col-span-full py-12 text-center border-2 border-dashed border-slate-200 rounded-xl">
               <p className="text-slate-400 font-medium">No has definido ningún objetivo aún.</p>
@@ -238,19 +238,19 @@ export default function Goals({ goals, setGoals, tasks, setTasks, taskTemplates,
                 </div>
                 
                 <div className="p-5 border-t border-slate-100 bg-white">
-                  <div className="flex gap-3">
+                  <div className="flex flex-col sm:flex-row gap-3 w-full">
                     <input 
                       type="text" 
                       placeholder="Escribe una nueva nota o idea..."
                       value={noteInputs[goal.id] || ''}
                       onChange={(e) => handleNoteInputChange(goal.id, e.target.value)}
                       onKeyDown={(e) => e.key === 'Enter' && addNote(goal.id)}
-                      className="flex-1 text-sm px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent transition-smooth shadow-sm bg-slate-50 focus:bg-white"
+                      className="w-full sm:flex-1 text-sm px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent transition-smooth shadow-sm bg-slate-50 focus:bg-white"
                       autoFocus
                     />
                     <button 
                       onClick={() => addNote(goal.id)}
-                      className="bg-accent hover:bg-accent-hover text-white px-5 py-3 rounded-xl text-sm font-bold transition-smooth shadow-sm flex items-center gap-2"
+                      className="bg-accent hover:bg-accent-hover text-white px-5 py-3 rounded-xl text-sm font-bold transition-smooth shadow-sm flex items-center justify-center gap-2 w-full sm:w-auto"
                       title="Añadir nota"
                     >
                       <span>Añadir</span>

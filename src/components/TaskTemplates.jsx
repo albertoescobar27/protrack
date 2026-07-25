@@ -54,25 +54,25 @@ export default function TaskTemplates({ taskTemplates, setTaskTemplates }) {
   };
 
   return (
-    <div className="p-8 max-w-4xl mx-auto h-full flex flex-col animation-fade-in">
-      <div className="mb-8">
-        <h2 className="text-3xl font-extrabold text-text-dark tracking-tight mb-2">Plantillas de Tareas</h2>
-        <p className="text-slate-500 text-lg">Gestiona las tareas pre-guardadas que aparecen al añadir tareas en tu calendario.</p>
+    <div className="p-4 md:p-8 max-w-4xl mx-auto h-full flex flex-col animation-fade-in">
+      <div className="mb-6 md:mb-8">
+        <h2 className="text-xl md:text-3xl font-extrabold text-text-dark tracking-tight mb-2">Plantillas de Tareas</h2>
+        <p className="text-slate-500 text-sm md:text-lg">Gestiona las tareas pre-guardadas que aparecen al añadir tareas en tu calendario.</p>
       </div>
 
       <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex-1 flex flex-col">
-        <div className="p-6 border-b border-slate-100 bg-slate-50/50">
-          <form onSubmit={handleAdd} className="flex gap-3">
+        <div className="p-4 md:p-6 border-b border-slate-100 bg-slate-50/50">
+          <form onSubmit={handleAdd} className="flex flex-col sm:flex-row gap-3 w-full">
             <input
               type="text"
               placeholder="Nueva plantilla de tarea..."
               value={newTemplate}
               onChange={(e) => setNewTemplate(e.target.value)}
-              className="flex-1 px-4 py-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent transition-smooth shadow-sm"
+              className="w-full sm:flex-1 px-4 py-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent transition-smooth shadow-sm"
             />
             <button 
               type="submit"
-              className="bg-accent hover:bg-accent-hover text-white px-6 py-3 rounded-xl font-bold shadow-md hover:shadow-lg transition-smooth flex items-center gap-2"
+              className="bg-accent hover:bg-accent-hover text-white px-6 py-3 rounded-xl font-bold shadow-md hover:shadow-lg transition-smooth flex items-center justify-center gap-2 w-full sm:w-auto"
             >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
@@ -82,7 +82,7 @@ export default function TaskTemplates({ taskTemplates, setTaskTemplates }) {
           </form>
         </div>
 
-        <div className="p-6 flex-1 overflow-y-auto no-scrollbar">
+        <div className="p-4 md:p-6 flex-1 overflow-y-auto no-scrollbar">
           {taskTemplates.length === 0 ? (
             <div className="text-center py-12 flex flex-col items-center justify-center h-full">
               <div className="w-20 h-20 bg-slate-100 rounded-full flex items-center justify-center mb-4">
@@ -94,7 +94,7 @@ export default function TaskTemplates({ taskTemplates, setTaskTemplates }) {
               <p className="text-slate-400 text-sm mt-1">Añade una arriba para usarla rápidamente después.</p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {taskTemplates.map((template, index) => (
                 <div key={index} className="bg-white border border-slate-200 p-4 rounded-xl shadow-sm hover:shadow-md transition-smooth flex flex-col gap-3 group">
                   {editingIndex === index ? (

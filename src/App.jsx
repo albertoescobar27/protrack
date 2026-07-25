@@ -28,10 +28,10 @@ export default function App() {
   }
 
   return (
-    <div className="flex h-screen overflow-hidden text-slate-800">
+    <div className="flex flex-col md:flex-row h-screen overflow-hidden overflow-x-hidden text-slate-800">
       <Sidebar activeSection={activeSection} setActiveSection={setActiveSection} />
       
-      <main className="flex-1 overflow-y-auto no-scrollbar relative bg-slate-50">
+      <main className="flex-1 overflow-y-auto no-scrollbar relative bg-slate-50 pb-16 md:pb-0">
         <div style={{ display: activeSection === 'diario' ? 'block' : 'none' }} className="h-full">
           <Diario tasks={tasks} setTasks={setTasks} goals={goals} taskTemplates={taskTemplates} />
         </div>

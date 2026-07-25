@@ -97,20 +97,20 @@ export default function Dashboard({ tasks, goals }) {
   }, [tasks, goals]);
 
   return (
-    <section className="p-8">
+    <section className="p-4 md:p-8">
       <div className="max-w-5xl mx-auto">
-        <header className="mb-8">
-          <h2 className="text-3xl font-bold tracking-tight">Dashboard de Productividad</h2>
-          <p className="text-slate-500 mt-1">Analiza tu rendimiento y consistencia.</p>
+        <header className="mb-6 md:mb-8">
+          <h2 className="text-xl md:text-3xl font-bold tracking-tight">Dashboard de Productividad</h2>
+          <p className="text-slate-500 mt-1 text-sm md:text-base">Analiza tu rendimiento y consistencia.</p>
         </header>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6 mb-6 md:mb-8">
           {/* Stats Cards */}
           <div className="glass-panel p-6 flex flex-col justify-center items-center text-center">
             <h3 className="text-slate-500 font-medium text-sm mb-2">Total de Tareas</h3>
             <div className="text-5xl font-bold text-text-dark">{stats.total}</div>
           </div>
-          <div className="glass-panel p-6 flex flex-col justify-center items-center text-center relative overflow-hidden">
+          <div className="glass-panel p-6 flex flex-col justify-center items-center text-center relative overflow-hidden max-w-full">
             <div 
               className="absolute bottom-0 left-0 h-1 bg-accent transition-smooth" 
               style={{ width: `${stats.percentage}%` }}
@@ -118,7 +118,7 @@ export default function Dashboard({ tasks, goals }) {
             <h3 className="text-slate-500 font-medium text-sm mb-2">Porcentaje Cumplido</h3>
             <div className="text-5xl font-bold text-accent"><span>{stats.percentage}</span>%</div>
           </div>
-          <div className="glass-panel p-6 flex flex-col justify-center items-center text-center">
+          <div className="glass-panel p-6 flex flex-col justify-center items-center text-center sm:col-span-2 lg:col-span-1">
             <h3 className="text-slate-500 font-medium text-sm mb-2">Racha de Productividad (&gt;= 80%)</h3>
             <div className="text-5xl font-bold text-orange-500 flex items-center gap-2">
               <span>{stats.streak}</span> <span className="text-xl">🔥</span>
@@ -128,22 +128,22 @@ export default function Dashboard({ tasks, goals }) {
         </div>
 
         {goalStats.length > 0 && (
-          <div className="glass-panel p-8 mt-8">
+          <div className="glass-panel p-4 md:p-8 mt-6 md:mt-8">
             <header className="mb-6">
-              <h3 className="text-2xl font-bold tracking-tight text-text-dark">Progreso por Objetivo</h3>
+              <h3 className="text-lg md:text-2xl font-bold tracking-tight text-text-dark">Progreso por Objetivo</h3>
               <p className="text-sm text-slate-500 mt-1">Descubre en qué objetivos estás enfocando más tu tiempo.</p>
             </header>
             
             <div className="flex flex-col gap-4">
               {goalStats.map(goal => (
-                <div key={goal.id} className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm transition-smooth hover:shadow-md">
-                  <div className="flex justify-between items-center mb-3">
-                    <h4 className="font-semibold text-text-dark text-lg">{goal.title}</h4>
+                <div key={goal.id} className="bg-white p-4 md:p-5 rounded-xl border border-slate-100 shadow-sm transition-smooth hover:shadow-md">
+                  <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-3 gap-1">
+                    <h4 className="font-semibold text-text-dark text-base md:text-lg">{goal.title}</h4>
                     <div className="text-sm font-medium text-slate-500">
                       <span className="text-text-dark font-bold">{goal.completed}</span> / {goal.total} tareas
                     </div>
                   </div>
-                  <div className="relative w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+                  <div className="relative w-full max-w-full h-3 bg-slate-100 rounded-full overflow-hidden">
                     <div 
                       className={`absolute top-0 left-0 h-full rounded-full transition-all duration-1000 ease-out ${goal.percentage >= 80 ? 'bg-green-500' : goal.percentage >= 40 ? 'bg-accent' : 'bg-orange-400'}`}
                       style={{ width: `${goal.percentage}%` }}
