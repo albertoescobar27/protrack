@@ -1,70 +1,228 @@
 import { useState, useEffect } from 'react';
-
-const getInitialTasks = () => JSON.parse(localStorage.getItem('protrack_tasks') || '{}');
-const getInitialGoals = () => JSON.parse(localStorage.getItem('protrack_goals') || '[]');
-const getInitialPlanner = () => JSON.parse(localStorage.getItem('protrack_planner') || '[]');
-const getInitialTaskTemplates = () => JSON.parse(localStorage.getItem('protrack_task_templates') || '[]');
+import { supabase } from '../lib/supabase';
+import { useAuth } from './useAuth';
 
 export function useStorage() {
-  const [tasks, setTasksState] = useState(getInitialTasks);
-  const [goals, setGoalsState] = useState(getInitialGoals);
-  const [planner, setPlannerState] = useState(getInitialPlanner);
-  const [taskTemplates, setTaskTemplatesState] = useState(getInitialTaskTemplates);
+  const { user } = useAuth();
+  const [tasks, setTasksState] = useState({});
+  const [goals, setGoalsState] = useState([]);
+  const [planner, setPlannerState] = useState([]);
+  const [taskTemplates, setTaskTemplatesState] = useState([]);
+  const [loadingData, setLoadingData] = useState(true);
 
-  const setTasks = (newTasks) => {
-    let nextTasks;
-    if (typeof newTasks === 'function') {
-      nextTasks = newTasks(tasks);
-    } else {
-      nextTasks = newTasks;
+  useEffect(() => {
+    if (!user) {
+      setTasksState({});
+      setGoalsState([]);
+      setPlannerState([]);
+      setTaskTemplatesState([]);
+      setLoadingData(false);
+      return;
     }
+
+    const loadData = async () => {
+      setLoadingData(true);
+      try {
+        // Load Goals
+        const { data: goalsData } = await supabase.from('goals').select('*');
+        if (goalsData) {
+          setGoalsState(goalsData.map(g => ({
+            id: g.id,
+            title: g.title,
+            notes: g.notes || []
+          })));
+        }
+
+        // Load Tasks
+        const { data: tasksData } = await supabase.from('tasks').select('*');
+        if (tasksData) {
+          const tasksMap = {};
+          tasksData.forEach(t => {
+            if (!tasksMap[t.date]) tasksMap[t.date] = [];
+            tasksMap[t.date].push({
+              id: t.id,
+              text: t.text,
+              completed: t.completed === 'true' ? true : (t.completed === 'false' ? false : t.completed),
+              goalId: t.goal_id,
+              time: t.time,
+              recurringGroupId: t.recurring_group_id
+            });
+          });
+          setTasksState(tasksMap);
+        }
+
+        // Load Planner
+        const { data: plannerData } = await supabase.from('planner_cells').select('*');
+        if (plannerData) {
+          setPlannerState(plannerData.map(p => p.cell_id));
+        }
+
+        // Load Templates
+        const { data: templatesData } = await supabase.from('task_templates').select('*');
+        if (templatesData) {
+          setTaskTemplatesState(templatesData.map(t => t.text));
+        }
+      } catch (err) {
+        console.error('Error loading data:', err);
+      }
+      setLoadingData(false);
+    };
+
+    loadData();
+  }, [user]);
+
+  const setTasks = async (newTasksInput) => {
+    if (!user) return;
+    const nextTasks = typeof newTasksInput === 'function' ? newTasksInput(tasks) : newTasksInput;
+    
+    const oldFlat = Object.values(tasks).flat();
+    const newFlat = Object.values(nextTasks).flat();
+    
+    const oldIds = new Set(oldFlat.map(t => t.id));
+    const newIds = new Set(newFlat.map(t => t.id));
+    
+    const added = newFlat.filter(t => !oldIds.has(t.id));
+    const deleted = oldFlat.filter(t => !newIds.has(t.id));
+    const updated = newFlat.filter(t => {
+      const old = oldFlat.find(o => o.id === t.id);
+      return old && JSON.stringify(old) !== JSON.stringify(t);
+    });
+
     setTasksState(nextTasks);
-    localStorage.setItem('protrack_tasks', JSON.stringify(nextTasks));
+
+    if (added.length > 0) {
+      await supabase.from('tasks').insert(added.map(t => {
+        // find date key for this task
+        const date = Object.keys(nextTasks).find(d => nextTasks[d].some(x => x.id === t.id));
+        return {
+          id: t.id.toString(),
+          date,
+          text: t.text,
+          completed: String(t.completed),
+          goal_id: t.goalId || null,
+          time: t.time || null,
+          recurring_group_id: t.recurringGroupId || null
+        };
+      }));
+    }
+    
+    if (updated.length > 0) {
+      for (const t of updated) {
+        const date = Object.keys(nextTasks).find(d => nextTasks[d].some(x => x.id === t.id));
+        await supabase.from('tasks').update({
+          date,
+          text: t.text,
+          completed: String(t.completed),
+          goal_id: t.goalId || null,
+          time: t.time || null,
+          recurring_group_id: t.recurringGroupId || null
+        }).eq('id', t.id.toString());
+      }
+    }
+    
+    if (deleted.length > 0) {
+      for (const t of deleted) {
+        await supabase.from('tasks').delete().eq('id', t.id.toString());
+      }
+    }
   };
 
-  const setTaskTemplates = (newTemplates) => {
-    let nextTemplates;
-    if (typeof newTemplates === 'function') {
-      nextTemplates = newTemplates(taskTemplates);
-    } else {
-      nextTemplates = newTemplates;
-    }
-    setTaskTemplatesState(nextTemplates);
-    localStorage.setItem('protrack_task_templates', JSON.stringify(nextTemplates));
-  };
+  const setGoals = async (newGoalsInput) => {
+    if (!user) return;
+    const nextGoals = typeof newGoalsInput === 'function' ? newGoalsInput(goals) : newGoalsInput;
+    
+    const oldIds = new Set(goals.map(g => g.id));
+    const newIds = new Set(nextGoals.map(g => g.id));
+    
+    const added = nextGoals.filter(g => !oldIds.has(g.id));
+    const deleted = goals.filter(g => !newIds.has(g.id));
+    const updated = nextGoals.filter(g => {
+      const old = goals.find(o => o.id === g.id);
+      return old && JSON.stringify(old) !== JSON.stringify(g);
+    });
 
-  const setGoals = (newGoals) => {
-    let nextGoals;
-    if (typeof newGoals === 'function') {
-      nextGoals = newGoals(goals);
-    } else {
-      nextGoals = newGoals;
-    }
     setGoalsState(nextGoals);
-    localStorage.setItem('protrack_goals', JSON.stringify(nextGoals));
+
+    if (added.length > 0) {
+      await supabase.from('goals').insert(added.map(g => ({
+        id: g.id.toString(),
+        title: g.title,
+        notes: g.notes || []
+      })));
+    }
+    
+    if (updated.length > 0) {
+      for (const g of updated) {
+        await supabase.from('goals').update({
+          title: g.title,
+          notes: g.notes || []
+        }).eq('id', g.id.toString());
+      }
+    }
+    
+    if (deleted.length > 0) {
+      for (const g of deleted) {
+        await supabase.from('goals').delete().eq('id', g.id.toString());
+      }
+    }
   };
 
-  const setPlanner = (newPlanner) => {
-    let nextPlanner;
-    if (typeof newPlanner === 'function') {
-      nextPlanner = newPlanner(planner);
-    } else {
-      nextPlanner = newPlanner;
-    }
+  const setPlanner = async (newPlannerInput) => {
+    if (!user) return;
+    const nextPlanner = typeof newPlannerInput === 'function' ? newPlannerInput(planner) : newPlannerInput;
+    
+    const oldSet = new Set(planner);
+    const newSet = new Set(nextPlanner);
+    
+    const added = nextPlanner.filter(c => !oldSet.has(c));
+    const deleted = planner.filter(c => !newSet.has(c));
+
     setPlannerState(nextPlanner);
-    localStorage.setItem('protrack_planner', JSON.stringify(nextPlanner));
+
+    if (added.length > 0) {
+      await supabase.from('planner_cells').insert(added.map(c => ({ cell_id: c })));
+    }
+    
+    if (deleted.length > 0) {
+      for (const c of deleted) {
+        await supabase.from('planner_cells').delete().eq('cell_id', c);
+      }
+    }
+  };
+
+  const setTaskTemplates = async (newTemplatesInput) => {
+    if (!user) return;
+    const nextTemplates = typeof newTemplatesInput === 'function' ? newTemplatesInput(taskTemplates) : newTemplatesInput;
+    
+    const oldSet = new Set(taskTemplates);
+    const newSet = new Set(nextTemplates);
+    
+    const added = nextTemplates.filter(t => !oldSet.has(t));
+    const deleted = taskTemplates.filter(t => !newSet.has(t));
+
+    setTaskTemplatesState(nextTemplates);
+
+    if (added.length > 0) {
+      await supabase.from('task_templates').insert(added.map(t => ({ text: t })));
+    }
+    
+    if (deleted.length > 0) {
+      for (const t of deleted) {
+        await supabase.from('task_templates').delete().eq('text', t);
+      }
+    }
   };
 
   useEffect(() => {
+    if (!user || loadingData || Object.keys(tasks).length === 0) return;
+    
     // AUTO RULE: Mark incomplete tasks from past days as "failed"
-    // AND automatically create a copy of them in the current day (dragging effect)
+    // and automatically create a copy in the current day
     const today = new Date();
-    // Use local date string YYYY-MM-DD
     const todayStr = new Date(today.getTime() - (today.getTimezoneOffset() * 60000)).toISOString().split('T')[0];
     let updated = false;
 
-    const currentTasks = getInitialTasks();
-    const updatedTasksObj = { ...currentTasks };
+    const updatedTasksObj = { ...tasks };
     const draggedTasks = [];
 
     for (const date in updatedTasksObj) {
@@ -72,9 +230,6 @@ export function useStorage() {
         const dateTasks = updatedTasksObj[date].map(task => {
           if (task.completed === false) {
             updated = true;
-            
-            // Collect the incomplete task to be dragged to today
-            // ONLY if it's not a repetitive task
             if (!task.recurringGroupId) {
               draggedTasks.push({
                 ...task,
@@ -82,7 +237,6 @@ export function useStorage() {
                 completed: false
               });
             }
-
             return { ...task, completed: 'failed' };
           }
           return task;
@@ -100,10 +254,12 @@ export function useStorage() {
     }
 
     if (updated) {
-      setTasksState(updatedTasksObj);
-      localStorage.setItem('protrack_tasks', JSON.stringify(updatedTasksObj));
+      // call our wrapped setTasks which will diff and push to supabase
+      setTasks(updatedTasksObj);
     }
-  }, []);
+    // Only run this once on mount/load
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, loadingData]);
 
   return {
     tasks,
@@ -113,6 +269,7 @@ export function useStorage() {
     planner,
     setPlanner,
     taskTemplates,
-    setTaskTemplates
+    setTaskTemplates,
+    loadingData
   };
 }

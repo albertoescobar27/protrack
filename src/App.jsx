@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useStorage } from './hooks/useStorage';
+import { useAuth } from './hooks/useAuth';
 import Diario from './components/Diario';
 import Sidebar from './components/Sidebar';
 import Calendar from './components/Calendar';
@@ -7,10 +8,24 @@ import Planner from './components/Planner';
 import Goals from './components/Goals';
 import Dashboard from './components/Dashboard';
 import TaskTemplates from './components/TaskTemplates';
+import Login from './components/Login';
 
 export default function App() {
+  const { user, loading } = useAuth();
   const [activeSection, setActiveSection] = useState('diario');
-  const { tasks, setTasks, goals, setGoals, planner, setPlanner, taskTemplates, setTaskTemplates } = useStorage();
+  const { tasks, setTasks, goals, setGoals, planner, setPlanner, taskTemplates, setTaskTemplates, loadingData } = useStorage();
+
+  if (loading) {
+    return <div className="min-h-screen flex items-center justify-center bg-slate-50">Cargando sesión...</div>;
+  }
+
+  if (!user) {
+    return <Login />;
+  }
+
+  if (loadingData) {
+    return <div className="min-h-screen flex items-center justify-center bg-slate-50">Cargando datos de Supabase...</div>;
+  }
 
   return (
     <div className="flex h-screen overflow-hidden text-slate-800">
