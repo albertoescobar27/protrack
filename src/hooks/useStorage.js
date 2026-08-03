@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from './useAuth';
 
@@ -9,6 +9,7 @@ export function useStorage() {
   const [planner, setPlannerState] = useState([]);
   const [taskTemplates, setTaskTemplatesState] = useState([]);
   const [loadingData, setLoadingData] = useState(true);
+  const migrationRunForUser = useRef(null);
 
   useEffect(() => {
     if (!user) {
@@ -215,6 +216,8 @@ export function useStorage() {
 
   useEffect(() => {
     if (!user || loadingData || Object.keys(tasks).length === 0) return;
+    if (migrationRunForUser.current === user.id) return;
+    migrationRunForUser.current = user.id;
     
     // AUTO RULE: Mark incomplete tasks from past days as "failed"
     // and automatically create a copy in the current day
@@ -224,6 +227,11 @@ export function useStorage() {
 
     const updatedTasksObj = { ...tasks };
     const draggedTasks = [];
+    
+    const existingTodayTexts = new Set();
+    if (updatedTasksObj[todayStr]) {
+      updatedTasksObj[todayStr].forEach(t => existingTodayTexts.add(t.text.toLowerCase().trim()));
+    }
 
     for (const date in updatedTasksObj) {
       if (date < todayStr) {
@@ -231,11 +239,15 @@ export function useStorage() {
           if (task.completed === false) {
             updated = true;
             if (!task.recurringGroupId) {
-              draggedTasks.push({
-                ...task,
-                id: Date.now() + Math.random().toString(36).substring(2, 11),
-                completed: false
-              });
+              const taskText = task.text.toLowerCase().trim();
+              if (!existingTodayTexts.has(taskText)) {
+                draggedTasks.push({
+                  ...task,
+                  id: Date.now() + Math.random().toString(36).substring(2, 11),
+                  completed: false
+                });
+                existingTodayTexts.add(taskText);
+              }
             }
             return { ...task, completed: 'failed' };
           }
